@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
 import '../consultation/doctor_video_consultation_screen.dart';
+import '../chart/doctor_patient_chart_screen.dart';
 
 class DoctorBookingsScreen extends StatefulWidget {
   const DoctorBookingsScreen({super.key});
@@ -715,6 +716,35 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                 ),
               ),
               const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                height: 40,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => DoctorPatientChartScreen(
+                          patientName: b['name'] ?? 'Patient',
+                          patientAgeGender: b['ageGender'] ?? '25 Y • Male',
+                          mrn: b['token'] != null ? '#CS-0${b['token'].replaceAll('#', '')}9' : '#CS-89241',
+                          diagnosis: b['case'] ?? 'Clinical Review',
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.folder_shared_outlined, size: 16),
+                  label: const Text('Open Full Clinical Chart'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    elevation: 0,
+                    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
             ],
           ),
         );

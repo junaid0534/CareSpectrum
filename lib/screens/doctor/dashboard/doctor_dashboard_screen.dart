@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
-import '../../patient/surgical/wound_scanner_screen.dart';
+import '../triage/doctor_ai_triage_screen.dart';
 import '../../patient/notifications/notifications_screen.dart';
 import '../consultation/doctor_video_consultation_screen.dart';
 import '../surgical/surgeon_ot_control_screen.dart';
+import '../schedule/doctor_schedule_screen.dart';
+import '../chart/doctor_patient_chart_screen.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
   final VoidCallback? onOpenDrawer;
@@ -40,27 +42,22 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // A. Doctor Profile Info Card (Replaces old KPI)
+                    // A. Doctor Profile Info Card
                     _buildDoctorInfoCard(),
 
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
 
-                    // B. Clinical Day Glance (Compact 3-metric strip)
-                    _buildDailySummaryStrip(),
+                    // B. Quick Actions (4 Large Icons, Direct on Background)
+                    _buildQuickActionsSection(),
 
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 24),
 
                     // C. Next Patient In Queue (Hero Card)
                     _buildNextPatientHero(),
 
-                    const SizedBox(height: 14),
-
-                    // D. Quick Clinical Tools (Live OT & AI Triage)
-                    _buildQuickToolsRow(),
-
                     const SizedBox(height: 16),
 
-                    // E. Patient Queue Header
+                    // D. Patient Queue Header
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -240,8 +237,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     );
   }
 
+
+
   // ==========================================
-  // DOCTOR INFO CARD (Replaces old KPI)
+  // DOCTOR INFO CARD
   // ==========================================
   Widget _buildDoctorInfoCard() {
     return Container(
@@ -260,19 +259,32 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       ),
       child: Row(
         children: [
-          // Doctor Image with subtle border
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.network(
-              'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=400&auto=format&fit=crop&q=80',
-              width: 52,
-              height: 52,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                width: 52,
-                height: 52,
-                color: AppColors.primaryLight,
-                child: const Icon(Icons.person, color: AppColors.primary),
+          // Doctor Image with subtle border and elevation
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFDBEAFE), width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.network(
+                'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80',
+                width: 54,
+                height: 54,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: AppColors.primaryLight,
+                  child: const Icon(Icons.person, color: AppColors.primary),
+                ),
               ),
             ),
           ),
@@ -381,50 +393,194 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   }
 
   // ==========================================
-  // COMPACT DAILY SUMMARY STRIP (1-Row)
+  // QUICK ACTIONS (Direct on Screen, No Cards)
   // ==========================================
-  Widget _buildDailySummaryStrip() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildSummaryItem('14', 'Patients Today', const Color(0xFF0284C7)),
-          Container(width: 1, height: 26, color: AppColors.border),
-          _buildSummaryItem('2', 'Surgeries (OT)', const Color(0xFFD97706)),
-          Container(width: 1, height: 26, color: AppColors.border),
-          _buildSummaryItem('5', 'Teleconsults', const Color(0xFF10B981)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSummaryItem(String val, String label, Color color) {
+  Widget _buildQuickActionsSection() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          val,
+        const Text(
+          'QUICK ACTIONS',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            color: color,
-          ),
-        ),
-        const SizedBox(height: 1),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.6,
             color: AppColors.textMuted,
           ),
         ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            Expanded(
+              child: _buildQuickActionItem(
+                icon: Icons.calendar_month_rounded,
+                iconColor: AppColors.primary,
+                bgColor: const Color(0xFFEFF6FF),
+                borderColor: const Color(0xFFDBEAFE),
+                title: 'Bookings',
+                badgeText: '14',
+                onTap: () {
+                  if (widget.onNavigateToBookings != null) {
+                    widget.onNavigateToBookings!();
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Opening Bookings...'),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                },
+              ),
+            ),
+            Expanded(
+              child: _buildQuickActionItem(
+                icon: Icons.meeting_room_rounded,
+                iconColor: const Color(0xFF0284C7),
+                bgColor: const Color(0xFFF0F9FF),
+                borderColor: const Color(0xFFBAE6FD),
+                title: 'Live OT',
+                badgeText: 'LIVE',
+                badgeBg: const Color(0xFFEF4444),
+                badgeColor: Colors.white,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const SurgeonOtControlScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
+            Expanded(
+              child: _buildQuickActionItem(
+                icon: Icons.camera_enhance_rounded,
+                iconColor: const Color(0xFF10B981),
+                bgColor: const Color(0xFFECFDF5),
+                borderColor: const Color(0xFFA7F3D0),
+                title: 'AI Triage',
+                badgeText: '3',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const DoctorAiTriageScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
+            Expanded(
+              child: _buildQuickActionItem(
+                icon: Icons.schedule_rounded,
+                iconColor: const Color(0xFF8B5CF6),
+                bgColor: const Color(0xFFF5F3FF),
+                borderColor: const Color(0xFFDDD6FE),
+                title: 'Schedule',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const DoctorScheduleScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ],
+    );
+  }
+
+  Widget _buildQuickActionItem({
+    required IconData icon,
+    required Color iconColor,
+    required Color bgColor,
+    required Color borderColor,
+    required String title,
+    String? badgeText,
+    Color? badgeBg,
+    Color? badgeColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: borderColor, width: 1.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: iconColor.withValues(alpha: 0.12),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Icon(
+                    icon,
+                    size: 26,
+                    color: iconColor,
+                  ),
+                ),
+              ),
+              if (badgeText != null)
+                Positioned(
+                  top: -2,
+                  right: -4,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: badgeBg ?? iconColor,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.white, width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.08),
+                          blurRadius: 4,
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      badgeText,
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w900,
+                        color: badgeColor ?? Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -590,10 +746,17 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 flex: 2,
                 child: OutlinedButton.icon(
                   onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Opening patient medical records chart...'),
-                        behavior: SnackBarBehavior.floating,
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const DoctorPatientChartScreen(
+                          patientName: 'Junaid Tariq',
+                          patientAgeGender: '24 Y • Male',
+                          mrn: '#CS-89241',
+                          diagnosis: 'Post-Laparoscopic Cholecystectomy (Day 3)',
+                          bloodGroup: 'B Positive',
+                          allergyWarning: 'Penicillin (Severe Anaphylaxis Risk)',
+                        ),
                       ),
                     );
                   },
@@ -621,121 +784,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     );
   }
 
-  // ==========================================
-  // QUICK TOOLS ROW (Live OT & AI Triage)
-  // ==========================================
-  Widget _buildQuickToolsRow() {
-    return Row(
-      children: [
-        // Live OT Status Shortcut
-        Expanded(
-          child: InkWell(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const SurgeonOtControlScreen(),
-                ),
-              );
-            },
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.meeting_room_outlined, size: 18, color: Color(0xFF0284C7)),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Live OT-04',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF0369A1),
-                          ),
-                        ),
-                        Text(
-                          'Dissection Active',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF0284C7),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.arrow_forward_ios_rounded, size: 10, color: Color(0xFF0284C7)),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
 
-        // AI Wound Triage Shortcut
-        Expanded(
-          child: InkWell(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const WoundScannerScreen(),
-                ),
-              );
-            },
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFFECACA)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFDC2626)),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'AI SSI Triage',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF991B1B),
-                          ),
-                        ),
-                        Text(
-                          '1 Alert Review',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFFDC2626),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.arrow_forward_ios_rounded, size: 10, color: Color(0xFFDC2626)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 
   // ==========================================
   // QUEUE ITEM (Clean & Simple)

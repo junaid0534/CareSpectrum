@@ -3,7 +3,8 @@ import '../../core/app_colors.dart';
 import 'dashboard/doctor_dashboard_screen.dart';
 import 'bookings/doctor_bookings_screen.dart';
 import 'surgical/surgeon_ot_control_screen.dart';
-import '../patient/surgical/wound_scanner_screen.dart';
+import 'triage/doctor_ai_triage_screen.dart';
+import 'schedule/doctor_schedule_screen.dart';
 import '../patient/patient_shell.dart';
 import '../login_screen.dart';
 
@@ -44,7 +45,7 @@ class _DoctorShellState extends State<DoctorShell> {
       ),
       const DoctorBookingsScreen(),
       const SurgeonOtControlScreen(),
-      const WoundScannerScreen(),
+      const DoctorAiTriageScreen(),
       _buildDoctorProfilePlaceholder(),
     ];
 
@@ -60,27 +61,32 @@ class _DoctorShellState extends State<DoctorShell> {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(22),
-            topRight: Radius.circular(22),
+            topLeft: Radius.circular(24),
+            topRight: Radius.circular(24),
           ),
           border: Border(
             top: BorderSide(
-              color: AppColors.border.withValues(alpha: 0.8),
+              color: AppColors.border.withValues(alpha: 0.7),
               width: 1,
             ),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 16,
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 20,
               offset: const Offset(0, -4),
+            ),
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.02),
+              blurRadius: 8,
+              offset: const Offset(0, -1),
             ),
           ],
         ),
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Row(
               children: [
                 _buildNavItem(
@@ -100,12 +106,28 @@ class _DoctorShellState extends State<DoctorShell> {
                   icon: Icons.meeting_room_outlined,
                   activeIcon: Icons.meeting_room_rounded,
                   label: 'Live OT',
+                  badge: Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEF4444),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
                 ),
                 _buildNavItem(
                   index: 3,
                   icon: Icons.camera_enhance_outlined,
                   activeIcon: Icons.camera_enhance_rounded,
                   label: 'AI Triage',
+                  badge: Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF10B981),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
                 ),
                 _buildNavItem(
                   index: 4,
@@ -126,38 +148,78 @@ class _DoctorShellState extends State<DoctorShell> {
     required IconData icon,
     required IconData activeIcon,
     required String label,
+    Widget? badge,
   }) {
     final isSelected = _currentIndex == index;
 
     return Expanded(
       child: InkWell(
         onTap: () => _onTabTapped(index),
+        splashColor: AppColors.primary.withValues(alpha: 0.08),
+        highlightColor: Colors.transparent,
         borderRadius: BorderRadius.circular(16),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                isSelected ? activeIcon : icon,
-                color: isSelected ? AppColors.primary : AppColors.textMuted,
-                size: 20,
+              // Top Active Indicator Capsule
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: isSelected ? 18 : 0,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: isSelected ? AppColors.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 3),
+
+              // Icon with Pill Container
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                padding: EdgeInsets.symmetric(
+                  horizontal: isSelected ? 12 : 6,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
+                      isSelected ? activeIcon : icon,
+                      color: isSelected ? AppColors.primary : const Color(0xFF94A3B8),
+                      size: isSelected ? 22 : 21,
+                    ),
+                    if (badge != null)
+                      Positioned(
+                        top: -2,
+                        right: -4,
+                        child: badge,
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 2),
-              Text(
-                label,
+
+              // Label
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 180),
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: isSelected ? 10.5 : 10,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                  color: isSelected ? AppColors.primary : const Color(0xFF64748B),
+                  letterSpacing: isSelected ? -0.1 : 0,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
@@ -186,7 +248,7 @@ class _DoctorShellState extends State<DoctorShell> {
                   CircleAvatar(
                     radius: 24,
                     backgroundImage: NetworkImage(
-                      'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=400&auto=format&fit=crop&q=80',
+                      'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80',
                     ),
                   ),
                   SizedBox(width: 12),
@@ -251,6 +313,18 @@ class _DoctorShellState extends State<DoctorShell> {
                     onTap: () {
                       Navigator.pop(context);
                       _onTabTapped(3);
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.schedule_rounded, color: AppColors.primary, size: 20),
+                    title: const Text('Set OPD Schedule & Slots', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                    subtitle: const Text('Working days, timings & fees', style: TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const DoctorScheduleScreen()),
+                      );
                     },
                   ),
                   const Divider(height: 16, color: AppColors.border),
@@ -354,7 +428,7 @@ class _DoctorShellState extends State<DoctorShell> {
                   const CircleAvatar(
                     radius: 36,
                     backgroundImage: NetworkImage(
-                      'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=400&auto=format&fit=crop&q=80',
+                      'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80',
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -381,6 +455,30 @@ class _DoctorShellState extends State<DoctorShell> {
               ),
             ),
             const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const DoctorScheduleScreen()),
+                  );
+                },
+                icon: const Icon(Icons.tune_rounded, size: 16),
+                label: const Text(
+                  'Set OPD Schedule & Time Slots',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  elevation: 0,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
