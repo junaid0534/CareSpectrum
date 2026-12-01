@@ -117,8 +117,8 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                 child: Text(
                   'Find Specialists',
                   style: TextStyle(
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -225,7 +225,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w600,
+                              isSelected ? FontWeight.w600 : FontWeight.w500,
                           color: isSelected
                               ? Colors.white
                               : AppColors.textSecondary,
@@ -249,8 +249,8 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                   '${doctors.length} Specialists Available',
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary,
                   ),
                 ),
                 PopupMenuButton<String>(
@@ -267,7 +267,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                         _sortBy,
                         style: const TextStyle(
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.primary,
                         ),
                       ),
@@ -323,7 +323,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                             'No Specialists Found',
                             style: TextStyle(
                               fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary,
                             ),
                           ),
@@ -445,7 +445,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                               doc.name,
                               style: const TextStyle(
                                 fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.textPrimary,
                               ),
                             ),
@@ -470,7 +470,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                                   doc.rating.toString(),
                                   style: const TextStyle(
                                     fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w600,
                                     color: Color(0xFFB45309),
                                   ),
                                 ),
@@ -484,7 +484,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                         doc.specialty,
                         style: const TextStyle(
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: AppColors.primary,
                         ),
                       ),
@@ -529,7 +529,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                         doc.experience,
                         style: const TextStyle(
                           fontSize: 10,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -556,7 +556,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                         'Video Call',
                         style: TextStyle(
                           fontSize: 10,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: Color(0xFF0369A1),
                         ),
                       ),
@@ -583,7 +583,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                         'Hospital Visit',
                         style: TextStyle(
                           fontSize: 10,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: Color(0xFF15803D),
                         ),
                       ),
@@ -613,7 +613,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                       doc.fee,
                       style: const TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -641,7 +641,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                       ),
                       child: const Text(
                         'View Profile',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -668,7 +668,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
                       ),
                       child: const Text(
                         'Book Slot',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],

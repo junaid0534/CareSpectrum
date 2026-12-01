@@ -354,8 +354,8 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
                       child: Text(
                         'Payment & Review',
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -419,7 +419,7 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
                               widget.doctor.name,
                               style: const TextStyle(
                                 fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.textPrimary,
                               ),
                             ),
@@ -429,7 +429,7 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
                               style: const TextStyle(
                                 fontSize: 11.5,
                                 color: AppColors.primary,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
@@ -441,18 +441,23 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Patient: ${widget.patientName} (${widget.patientAge} yrs)',
-                        style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary),
+                      Expanded(
+                        child: Text(
+                          'Patient: ${widget.patientName} (${widget.patientAge} yrs)',
+                          style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textSecondary),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         widget.selectedSlot,
                         style: const TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.primary),
                       ),
                     ],
@@ -469,7 +474,7 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
               'Select Payment Method',
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -506,7 +511,9 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
                                 m['title'] as String,
                                 style: TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
                                   color: isSelected
                                       ? AppColors.primaryDark
                                       : AppColors.textPrimary,
@@ -574,7 +581,7 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
                       const Text('Consultation Fee',
                           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                       Text(widget.doctor.fee,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -586,7 +593,7 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
                       Text('FREE',
                           style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.secondary)),
                     ],
                   ),
@@ -597,12 +604,12 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
                       const Text('Total Amount',
                           style: TextStyle(
                               fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary)),
                       Text(widget.doctor.fee,
                           style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.primary)),
                     ],
                   ),
@@ -630,8 +637,8 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
                 child: const Text(
                   'Confirm Booking',
                   style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),

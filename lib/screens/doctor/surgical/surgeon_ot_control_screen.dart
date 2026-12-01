@@ -107,7 +107,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
         SnackBar(
           content: Text(
             'Stage advanced to: ${_milestones[_currentMilestoneIndex]['title']} ✓',
-            style: const TextStyle(fontWeight: FontWeight.w700),
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           backgroundColor: const Color(0xFF10B981),
           behavior: SnackBarBehavior.floating,
@@ -196,7 +196,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
           'Live OT Console',
           style: TextStyle(
             fontSize: 16,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: AppColors.textPrimary,
             letterSpacing: -0.2,
           ),
@@ -244,7 +244,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                   'Case #OT-9842',
                   style: TextStyle(
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.primary,
                   ),
                 ),
@@ -264,7 +264,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                       _formatDuration(_elapsedSeconds),
                       style: const TextStyle(
                         fontSize: 12.5,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         color: Colors.white,
                         letterSpacing: 0.8,
                       ),
@@ -281,7 +281,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
             'Junaid Tariq',
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
           ),
@@ -290,7 +290,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
             'Laparoscopic Cholecystectomy • Dr. Salman Haider (Lead)',
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,
             ),
           ),
@@ -318,7 +318,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                         'CURRENT SURGICAL STAGE',
                         style: TextStyle(
                           fontSize: 9,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textMuted,
                           letterSpacing: 0.5,
                         ),
@@ -327,7 +327,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                         _milestones[_currentMilestoneIndex]['title'],
                         style: const TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w600,
                           color: Color(0xFF0369A1),
                         ),
                       ),
@@ -351,7 +351,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                 _currentMilestoneIndex < _milestones.length - 1
                     ? 'Advance Stage ➔ $nextMilestone'
                     : 'Procedure Concluded ✓',
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -384,7 +384,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
               'Intra-Op Vitals Telemetry',
               style: TextStyle(
                 fontSize: 13.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -402,7 +402,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                     'Tap to Update',
                     style: TextStyle(
                       fontSize: 10,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.textSecondary,
                     ),
                   ),
@@ -502,7 +502,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                       value,
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         color: color,
                         letterSpacing: -0.2,
                       ),
@@ -511,7 +511,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                       label,
                       style: const TextStyle(
                         fontSize: 10,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: AppColors.textMuted,
                       ),
                       maxLines: 1,
@@ -581,7 +581,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                     'Update $label',
                     style: const TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -602,7 +602,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                 '1-TAP QUICK PRESETS',
                 style: TextStyle(
                   fontSize: 9.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textMuted,
                   letterSpacing: 0.5,
                 ),
@@ -629,7 +629,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                         p,
                         style: const TextStyle(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.primary,
                         ),
                       ),
@@ -716,7 +716,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
               '1-Tap Family Broadcast',
               style: TextStyle(
                 fontSize: 13.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -762,7 +762,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                       c,
                       style: const TextStyle(
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -787,7 +787,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
           'Surgical Milestone Progress',
           style: TextStyle(
             fontSize: 13.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: AppColors.textPrimary,
           ),
         ),
@@ -796,7 +796,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
           style: TextStyle(
             fontSize: 10.5,
             color: AppColors.textMuted,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ],
@@ -868,7 +868,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                             m['title'],
                             style: TextStyle(
                               fontSize: 13.5,
-                              fontWeight: isCurrent ? FontWeight.w900 : FontWeight.w700,
+                              fontWeight: isCurrent ? FontWeight.w600 : FontWeight.w500,
                               color: isCurrent ? AppColors.primary : AppColors.textPrimary,
                             ),
                           ),
@@ -876,7 +876,7 @@ class _SurgeonOtControlScreenState extends State<SurgeonOtControlScreen> {
                             m['time'],
                             style: TextStyle(
                               fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: isCurrent ? AppColors.primary : AppColors.textMuted,
                             ),
                           ),

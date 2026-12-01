@@ -197,7 +197,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
             'AI Wound Triage',
             style: TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
               letterSpacing: -0.2,
             ),
@@ -306,7 +306,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                     f,
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                       color: isSelected ? Colors.white : AppColors.textSecondary,
                     ),
                     maxLines: 1,
@@ -336,7 +336,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
             const SizedBox(height: 8),
             const Text(
               'No triage scans found',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
             ),
           ],
         ),
@@ -378,7 +378,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                           item['id'],
                           style: const TextStyle(
                             fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.primary,
                           ),
                         ),
@@ -404,7 +404,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                               '${item['riskLevel']} (${item['riskScore']}%)',
                               style: TextStyle(
                                 fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 color: item['riskColor'] as Color,
                               ),
                             ),
@@ -442,7 +442,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                         item['initials'],
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: isHighRisk ? const Color(0xFFDC2626) : AppColors.primaryDark,
                         ),
                       ),
@@ -457,7 +457,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                           item['patient'],
                           style: const TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary,
                           ),
                         ),
@@ -533,7 +533,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                             ),
                             textStyle: const TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -556,7 +556,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                               elevation: 0,
                               textStyle: const TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -588,7 +588,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                               elevation: 0,
                               textStyle: const TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -619,7 +619,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                               elevation: 0,
                               textStyle: const TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -653,7 +653,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                               elevation: 0,
                               textStyle: const TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -677,7 +677,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                           ),
                           textStyle: const TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -731,7 +731,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                     children: [
                       Text(
                         item['patient'],
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                       ),
                       Text(
                         '${item['procedure']} • Confidence: ${item['confidence']}',
@@ -770,7 +770,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                         ),
                         child: Text(
                           '${item['riskLevel']} • ${item['riskScore']}%',
-                          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white),
+                          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: Colors.white),
                         ),
                       ),
                     ),
@@ -796,7 +796,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
 
               const Text(
                 'Clinical Observations',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
               ),
               const SizedBox(height: 4),
               Text(
@@ -850,7 +850,7 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
-                  child: const Text('Sign Off & Notify Patient', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                  child: const Text('Sign Off & Notify Patient', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                 ),
               ),
             ],

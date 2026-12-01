@@ -1156,7 +1156,9 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                                 Icon(Icons.check_circle_rounded,
                                     color: Colors.white, size: 18),
                                 SizedBox(width: 8),
-                                Text('Report saved to your Health Vault!'),
+                                Expanded(
+                                  child: Text('Report saved to your Health Vault!'),
+                                ),
                               ],
                             ),
                             backgroundColor: Color(0xFF059669),
@@ -1421,7 +1423,9 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                           const Icon(Icons.check_circle_rounded,
                               color: Colors.white, size: 16),
                           const SizedBox(width: 8),
-                          Text('"${report.reportName}" saved to Health Vault'),
+                          Expanded(
+                            child: Text('"${report.reportName}" saved to Health Vault'),
+                          ),
                         ],
                       ),
                       backgroundColor: const Color(0xFF059669),

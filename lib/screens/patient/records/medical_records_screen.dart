@@ -153,7 +153,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                   style: const TextStyle(
                     fontSize: 11.5,
                     color: AppColors.textMuted,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -162,8 +162,8 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
             Text(
               record.title,
               style: const TextStyle(
-                fontSize: 16.5,
-                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -172,7 +172,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
               record.doctorOrLab,
               style: const TextStyle(
                 fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: AppColors.primary,
               ),
             ),
@@ -210,7 +210,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
               'Clinical Details & Items',
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -235,7 +235,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                           '${i + 1}.',
                           style: const TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.primary,
                           ),
                         ),
@@ -296,7 +296,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                     ),
                     child: const Text(
                       'Done',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -340,8 +340,8 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
               const Text(
                 'Upload Medical Record',
                 style: TextStyle(
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
@@ -425,7 +425,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                     title,
                     style: const TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -495,7 +495,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
             category,
             style: TextStyle(
               fontSize: 10,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: text,
             ),
           ),
@@ -572,8 +572,8 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                       child: Text(
                         'Medical Records',
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -642,7 +642,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w600,
+                              isSelected ? FontWeight.w600 : FontWeight.w500,
                           color: isSelected
                               ? Colors.white
                               : AppColors.textSecondary,
@@ -684,7 +684,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                             'No Records Found',
                             style: TextStyle(
                               fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary,
                             ),
                           ),
@@ -753,7 +753,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                   style: const TextStyle(
                     fontSize: 11,
                     color: AppColors.textMuted,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -765,7 +765,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
               record.title,
               style: const TextStyle(
                 fontSize: 14.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -774,7 +774,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
               record.doctorOrLab,
               style: const TextStyle(
                 fontSize: 11.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: AppColors.primary,
               ),
             ),
@@ -812,7 +812,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                       style: const TextStyle(
                         fontSize: 11,
                         color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -833,7 +833,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                       child: const Text(
                         'View Details',
                         style: TextStyle(
-                            fontSize: 11, fontWeight: FontWeight.w700),
+                            fontSize: 11, fontWeight: FontWeight.w600),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -862,7 +862,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                       child: const Text(
                         'Download PDF',
                         style: TextStyle(
-                            fontSize: 11, fontWeight: FontWeight.w700),
+                            fontSize: 11, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],

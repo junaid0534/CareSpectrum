@@ -94,8 +94,8 @@ class MedicalRecordDetailScreen extends StatelessWidget {
                       child: Text(
                         'Document Details',
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -168,7 +168,7 @@ class MedicalRecordDetailScreen extends StatelessWidget {
                               record.category.toUpperCase(),
                               style: TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: catColor,
                                 letterSpacing: 0.5,
                               ),
@@ -199,7 +199,7 @@ class MedicalRecordDetailScreen extends StatelessWidget {
                               'Digitally Verified',
                               style: TextStyle(
                                 fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: Color(0xFF059669),
                               ),
                             ),
@@ -214,8 +214,8 @@ class MedicalRecordDetailScreen extends StatelessWidget {
                   Text(
                     record.title,
                     style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                       height: 1.3,
                     ),
@@ -236,7 +236,7 @@ class MedicalRecordDetailScreen extends StatelessWidget {
                           record.doctorOrLab,
                           style: const TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -273,7 +273,7 @@ class MedicalRecordDetailScreen extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textMuted,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
@@ -336,7 +336,7 @@ class MedicalRecordDetailScreen extends StatelessWidget {
                         fontSize: 13,
                         color: AppColors.textPrimary,
                         height: 1.4,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                   ),
@@ -378,7 +378,7 @@ class MedicalRecordDetailScreen extends StatelessWidget {
                             '${index + 1}',
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: catColor,
                             ),
                           ),
@@ -391,7 +391,7 @@ class MedicalRecordDetailScreen extends StatelessWidget {
                               fontSize: 13,
                               color: AppColors.textPrimary,
                               height: 1.35,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w400,
                             ),
                           ),
                         ),
@@ -424,7 +424,7 @@ class MedicalRecordDetailScreen extends StatelessWidget {
                         'Verified Clinical Document',
                         style: TextStyle(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -445,12 +445,16 @@ class MedicalRecordDetailScreen extends StatelessWidget {
                       const Icon(Icons.lock_clock_outlined,
                           size: 13, color: AppColors.textMuted),
                       const SizedBox(width: 5),
-                      Text(
-                        'Cryptographic Seal: CS-VERIFIED-${record.id.toUpperCase()}',
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          color: AppColors.textMuted,
-                          fontFamily: 'monospace',
+                      Expanded(
+                        child: Text(
+                          'Cryptographic Seal: CS-VERIFIED-${record.id.toUpperCase()}',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: AppColors.textMuted,
+                            fontFamily: 'monospace',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -497,7 +501,9 @@ class MedicalRecordDetailScreen extends StatelessWidget {
                               const Icon(Icons.check_circle_rounded,
                                   color: Colors.white, size: 18),
                               const SizedBox(width: 8),
-                              Text('Downloading ${record.title} (PDF)...'),
+                              Expanded(
+                                child: Text('Downloading ${record.title} (PDF)...'),
+                              ),
                             ],
                           ),
                           backgroundColor: catColor,
@@ -533,8 +539,8 @@ class MedicalRecordDetailScreen extends StatelessWidget {
         title,
         style: const TextStyle(
           fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.7,
           color: AppColors.textSecondary,
         ),
       ),
@@ -550,7 +556,7 @@ class MedicalRecordDetailScreen extends StatelessWidget {
           style: const TextStyle(
             fontSize: 10,
             color: AppColors.textMuted,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w400,
           ),
         ),
         const SizedBox(height: 2),
@@ -558,7 +564,7 @@ class MedicalRecordDetailScreen extends StatelessWidget {
           value,
           style: const TextStyle(
             fontSize: 11.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: AppColors.textPrimary,
           ),
         ),

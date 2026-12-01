@@ -219,7 +219,7 @@ class _PatientShellState extends State<PatientShell> {
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                          isSelected ? FontWeight.w600 : FontWeight.w500,
                       color: isSelected
                           ? AppColors.primary
                           : const Color(0xFF64748B),
@@ -239,66 +239,121 @@ class _PatientShellState extends State<PatientShell> {
   Widget _buildDrawer(BuildContext context) {
     return Drawer(
       backgroundColor: AppColors.surface,
+      width: 280,
       child: Column(
         children: [
-          // Drawer Header
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.only(top: 56, bottom: 24, left: 20, right: 20),
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 54,
-                  height: 54,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'J',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+          // Clean Clinical Header Card
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () {
+                    Navigator.pop(context);
+                    _onTabTapped(4);
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFF0284C7),
+                          Color(0xFF0369A1),
+                        ],
                       ),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF0284C7).withValues(alpha: 0.22),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: const Center(
+                            child: Text(
+                              'J',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'Junaid',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                  letterSpacing: -0.1,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'patient@carespectrum.com',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w400,
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: Colors.white.withValues(alpha: 0.75),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Junaid',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'patient@carespectrum.com',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.white.withValues(alpha: 0.8),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
 
-          // Drawer Menu List
+          // Concise Drawer Menu
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               children: [
                 _buildDrawerTile(
-                  icon: Icons.home_rounded,
-                  title: 'Home Dashboard',
+                  icon: Icons.home_outlined,
+                  activeIcon: Icons.home_rounded,
+                  title: 'Home',
                   isSelected: _currentIndex == 0,
                   onTap: () {
                     Navigator.pop(context);
@@ -306,8 +361,9 @@ class _PatientShellState extends State<PatientShell> {
                   },
                 ),
                 _buildDrawerTile(
-                  icon: Icons.calendar_month_rounded,
-                  title: 'My Appointments',
+                  icon: Icons.calendar_today_outlined,
+                  activeIcon: Icons.calendar_month_rounded,
+                  title: 'Appointments',
                   isSelected: _currentIndex == 1,
                   onTap: () {
                     Navigator.pop(context);
@@ -315,8 +371,9 @@ class _PatientShellState extends State<PatientShell> {
                   },
                 ),
                 _buildDrawerTile(
-                  icon: Icons.medical_services_rounded,
-                  title: 'Surgeons & Doctors',
+                  icon: Icons.medical_services_outlined,
+                  activeIcon: Icons.medical_services_rounded,
+                  title: 'Doctors',
                   isSelected: _currentIndex == 2,
                   onTap: () {
                     Navigator.pop(context);
@@ -324,8 +381,9 @@ class _PatientShellState extends State<PatientShell> {
                   },
                 ),
                 _buildDrawerTile(
-                  icon: Icons.folder_shared_rounded,
-                  title: 'Medical Records',
+                  icon: Icons.folder_shared_outlined,
+                  activeIcon: Icons.folder_shared_rounded,
+                  title: 'Records',
                   isSelected: _currentIndex == 3,
                   onTap: () {
                     Navigator.pop(context);
@@ -333,18 +391,22 @@ class _PatientShellState extends State<PatientShell> {
                   },
                 ),
                 _buildDrawerTile(
-                  icon: Icons.person_rounded,
-                  title: 'Health Profile',
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
+                  title: 'Profile',
                   isSelected: _currentIndex == 4,
                   onTap: () {
                     Navigator.pop(context);
                     _onTabTapped(4);
                   },
                 ),
-                const Divider(height: 18, color: AppColors.border),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Divider(height: 1, color: AppColors.border),
+                ),
                 _buildDrawerTile(
                   icon: Icons.alarm_on_rounded,
-                  title: 'Medication Reminder',
+                  title: 'Reminders',
                   iconColor: const Color(0xFF9333EA),
                   onTap: () {
                     Navigator.pop(context);
@@ -357,8 +419,8 @@ class _PatientShellState extends State<PatientShell> {
                   },
                 ),
                 _buildDrawerTile(
-                  icon: Icons.camera_enhance_rounded,
-                  title: 'AI Wound Scanner',
+                  icon: Icons.camera_enhance_outlined,
+                  title: 'Wound Scan',
                   iconColor: const Color(0xFF10B981),
                   onTap: () {
                     Navigator.pop(context);
@@ -370,9 +432,12 @@ class _PatientShellState extends State<PatientShell> {
                     );
                   },
                 ),
-                const Divider(height: 18, color: AppColors.border),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Divider(height: 1, color: AppColors.border),
+                ),
                 _buildDrawerTile(
-                  icon: Icons.emergency_rounded,
+                  icon: Icons.emergency_outlined,
                   title: 'Emergency SOS',
                   iconColor: AppColors.error,
                   onTap: () {
@@ -394,7 +459,7 @@ class _PatientShellState extends State<PatientShell> {
                 ),
                 _buildDrawerTile(
                   icon: Icons.swap_horiz_rounded,
-                  title: 'Switch to Doctor Portal',
+                  title: 'Doctor Portal',
                   iconColor: const Color(0xFF0284C7),
                   onTap: () {
                     Navigator.pop(context);
@@ -410,29 +475,38 @@ class _PatientShellState extends State<PatientShell> {
             ),
           ),
 
-          // Sign Out Button
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: OutlinedButton.icon(
-              onPressed: () {
-                Navigator.pop(context);
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  (route) => false,
-                );
-              },
-              icon: const Icon(Icons.logout_rounded, size: 16, color: AppColors.error),
-              label: const Text(
-                'Sign Out',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.error,
+          // Clean Sign Out Footer
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: SizedBox(
+                width: double.infinity,
+                height: 42,
+                child: TextButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      (route) => false,
+                    );
+                  },
+                  icon: const Icon(Icons.logout_rounded, size: 17, color: AppColors.error),
+                  label: const Text(
+                    'Sign Out',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.error,
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    backgroundColor: const Color(0xFFFEF2F2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                 ),
-              ),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 44),
-                side: const BorderSide(color: Color(0xFFFCA5A5)),
               ),
             ),
           ),
@@ -443,23 +517,28 @@ class _PatientShellState extends State<PatientShell> {
 
   Widget _buildDrawerTile({
     required IconData icon,
+    IconData? activeIcon,
     required String title,
     bool isSelected = false,
     Color? iconColor,
     required VoidCallback onTap,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 3),
       child: Material(
-        color: isSelected ? AppColors.primaryLight : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        color: isSelected
+            ? AppColors.primary.withValues(alpha: 0.08)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           onTap: onTap,
           dense: true,
+          visualDensity: const VisualDensity(vertical: -0.5),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
           leading: Icon(
-            icon,
-            size: 20,
+            isSelected ? (activeIcon ?? icon) : icon,
+            size: 19,
             color: isSelected
                 ? AppColors.primary
                 : iconColor ?? AppColors.textSecondary,
@@ -468,11 +547,11 @@ class _PatientShellState extends State<PatientShell> {
             title,
             style: TextStyle(
               fontSize: 13,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               color: isSelected ? AppColors.primaryDark : AppColors.textPrimary,
             ),
           ),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       ),
     );

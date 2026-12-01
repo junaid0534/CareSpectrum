@@ -122,8 +122,8 @@ class _CategoryRecordsScreenState extends State<CategoryRecordsScreen> {
                       child: Text(
                         widget.categoryTitle,
                         style: const TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -199,15 +199,15 @@ class _CategoryRecordsScreenState extends State<CategoryRecordsScreen> {
                   '${filtered.length} Documents Found',
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary,
                   ),
                 ),
                 Text(
                   'Verified Clinical Records',
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: widget.themeColor,
                   ),
                 ),
@@ -244,7 +244,7 @@ class _CategoryRecordsScreenState extends State<CategoryRecordsScreen> {
                             'No Documents Found',
                             style: TextStyle(
                               fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary,
                             ),
                           ),
@@ -323,7 +323,7 @@ class _CategoryRecordsScreenState extends State<CategoryRecordsScreen> {
                         widget.categoryTitle,
                         style: TextStyle(
                           fontSize: 10,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: widget.themeColor,
                         ),
                       ),
@@ -335,7 +335,7 @@ class _CategoryRecordsScreenState extends State<CategoryRecordsScreen> {
                   style: const TextStyle(
                     fontSize: 11,
                     color: AppColors.textMuted,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -347,7 +347,7 @@ class _CategoryRecordsScreenState extends State<CategoryRecordsScreen> {
               record.title,
               style: const TextStyle(
                 fontSize: 14.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -356,7 +356,7 @@ class _CategoryRecordsScreenState extends State<CategoryRecordsScreen> {
               record.doctorOrLab,
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: widget.themeColor,
               ),
             ),
@@ -394,7 +394,7 @@ class _CategoryRecordsScreenState extends State<CategoryRecordsScreen> {
                       style: const TextStyle(
                         fontSize: 11,
                         color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -415,7 +415,7 @@ class _CategoryRecordsScreenState extends State<CategoryRecordsScreen> {
                       child: const Text(
                         'View Details',
                         style: TextStyle(
-                            fontSize: 11, fontWeight: FontWeight.w700),
+                            fontSize: 11, fontWeight: FontWeight.w600),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -444,7 +444,7 @@ class _CategoryRecordsScreenState extends State<CategoryRecordsScreen> {
                       child: const Text(
                         'Download PDF',
                         style: TextStyle(
-                            fontSize: 11, fontWeight: FontWeight.w700),
+                            fontSize: 11, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],

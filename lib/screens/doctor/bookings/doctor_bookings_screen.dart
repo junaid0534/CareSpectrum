@@ -205,7 +205,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
             'Patient Bookings',
             style: TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
               letterSpacing: -0.2,
             ),
@@ -319,7 +319,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                       day['day']!,
                       style: TextStyle(
                         fontSize: 10,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: isSelected ? Colors.white70 : AppColors.textMuted,
                       ),
                     ),
@@ -328,7 +328,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                       day['date']!,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         color: isSelected ? Colors.white : AppColors.textPrimary,
                       ),
                     ),
@@ -380,7 +380,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                   f,
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                     color: isSelected ? Colors.white : AppColors.textSecondary,
                   ),
                 ),
@@ -407,7 +407,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
             const SizedBox(height: 8),
             const Text(
               'No bookings found',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
             ),
           ],
         ),
@@ -449,7 +449,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                           b['token'],
                           style: const TextStyle(
                             fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.primary,
                           ),
                         ),
@@ -475,7 +475,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                               b['type'],
                               style: TextStyle(
                                 fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: isTeleconsult ? const Color(0xFF047857) : AppColors.textSecondary,
                               ),
                             ),
@@ -488,7 +488,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                     b['time'],
                     style: const TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -511,7 +511,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                         b['initials'],
                         style: const TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.primaryDark,
                         ),
                       ),
@@ -526,7 +526,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                           b['name'],
                           style: const TextStyle(
                             fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary,
                           ),
                         ),
@@ -602,7 +602,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                               ),
                               textStyle: const TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             child: const Text('Mark Done ✓'),
@@ -638,7 +638,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                               elevation: 0,
                               textStyle: const TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -680,7 +680,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                               elevation: 0,
                               textStyle: const TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -713,7 +713,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                             ),
                             textStyle: const TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           child: const Text('Mark Done ✓'),
@@ -788,11 +788,11 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                     children: [
                       Text(
                         b['name'],
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                       ),
                       Text(
                         b['token'],
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary),
                       ),
                     ],
                   ),
@@ -806,7 +806,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                   const SizedBox(height: 12),
                   const Text(
                     'Clinical History & Notes',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                   ),
                   const SizedBox(height: 6),
                   Container(
@@ -847,7 +847,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         elevation: 0,
-                        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ),

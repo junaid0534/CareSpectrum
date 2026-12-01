@@ -158,7 +158,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           children: [
             Icon(Icons.done_all_rounded, color: Colors.white, size: 18),
             SizedBox(width: 8),
-            Text('All notifications marked as read'),
+            Expanded(child: Text('All notifications marked as read')),
           ],
         ),
         backgroundColor: AppColors.primary,
@@ -259,8 +259,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       child: Text(
                         'Notifications',
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -320,7 +320,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w600,
+                            isSelected ? FontWeight.w600 : FontWeight.w500,
                         color: isSelected
                             ? Colors.white
                             : AppColors.textSecondary,
@@ -351,7 +351,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     '$unreadCount unread health alerts',
                     style: const TextStyle(
                       fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.primary,
                     ),
                   ),
@@ -442,7 +442,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           notif.category.toUpperCase(),
                           style: TextStyle(
                             fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             color: notif.themeColor,
                             letterSpacing: 0.4,
                           ),
@@ -480,7 +480,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight:
-                          notif.isRead ? FontWeight.w600 : FontWeight.w700,
+                          notif.isRead ? FontWeight.w500 : FontWeight.w600,
                       color: AppColors.textPrimary,
                     ),
                     maxLines: 2,
@@ -530,7 +530,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             'No Notifications Found',
             style: TextStyle(
               fontSize: 14.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
           ),

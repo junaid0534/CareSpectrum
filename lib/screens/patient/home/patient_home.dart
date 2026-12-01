@@ -274,7 +274,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                       text: 'Care',
                       style: TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: Color(0xFF0F172A),
                         letterSpacing: -0.3,
                       ),
@@ -283,7 +283,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                       text: 'Spectrum',
                       style: TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.primary,
                         letterSpacing: -0.3,
                       ),
@@ -501,7 +501,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                       'No Upcoming Appointments',
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: Colors.white,
                       ),
                     ),
@@ -578,7 +578,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                         'Upcoming ${appt.type}',
                         style: const TextStyle(
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: Colors.white,
                         ),
                       ),
@@ -591,7 +591,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                       appt.fee,
                       style: const TextStyle(
                         fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: Colors.white,
                       ),
                     ),
@@ -634,7 +634,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                         appt.doctorName,
                         style: const TextStyle(
                           fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
                         maxLines: 1,
@@ -740,7 +740,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                     tag,
                     style: const TextStyle(
                       fontSize: 10,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: Colors.white,
                       letterSpacing: 0.4,
                     ),
@@ -756,7 +756,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                     badge,
                     style: const TextStyle(
                       fontSize: 10,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: Colors.white,
                     ),
                   ),
@@ -773,7 +773,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                         title,
                         style: const TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
                         maxLines: 1,
@@ -828,8 +828,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               const Text(
                 'Specialists & Surgeons',
                 style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
@@ -838,8 +838,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                 child: const Text(
                   'See All',
                   style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.primary,
                   ),
                 ),
@@ -901,7 +901,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -926,8 +926,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               const Text(
                 'My Favorite Doctors',
                 style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
@@ -936,8 +936,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                 child: const Text(
                   'See All',
                   style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.primary,
                   ),
                 ),
@@ -1043,7 +1043,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                             doc.rating.toString(),
                             style: const TextStyle(
                               fontSize: 10,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: Color(0xFFB45309),
                             ),
                           ),
@@ -1063,7 +1063,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -1076,6 +1076,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 11,
+                fontWeight: FontWeight.w400,
                 color: AppColors.textSecondary,
               ),
             ),
@@ -1089,7 +1090,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   doc.fee,
                   style: const TextStyle(
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.primary,
                   ),
                 ),
@@ -1113,7 +1114,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                       'Book',
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.primaryDark,
                       ),
                     ),
@@ -1164,8 +1165,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             const Text(
               'My Health Vitals',
               style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontSize: 15.5,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -1174,8 +1175,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               child: const Text(
                 'View All',
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
                   color: AppColors.primary,
                 ),
               ),
@@ -1213,7 +1214,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                               v['value'] as String,
                               style: const TextStyle(
                                 fontSize: 15,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.textPrimary,
                               ),
                             ),
@@ -1261,8 +1262,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           child: Text(
             'Clinical Health Tips',
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
           ),
@@ -1304,7 +1305,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                             tip['title'] as String,
                             style: const TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary,
                             ),
                             maxLines: 1,
@@ -1318,6 +1319,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                       tip['body'] as String,
                       style: const TextStyle(
                         fontSize: 11,
+                        fontWeight: FontWeight.w400,
                         color: AppColors.textSecondary,
                         height: 1.3,
                       ),

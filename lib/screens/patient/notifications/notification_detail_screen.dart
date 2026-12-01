@@ -54,8 +54,8 @@ class NotificationDetailScreen extends StatelessWidget {
                       child: Text(
                         'Notification Details',
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -130,7 +130,7 @@ class NotificationDetailScreen extends StatelessWidget {
                               notification.category.toUpperCase(),
                               style: TextStyle(
                                 fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: notification.themeColor,
                                 letterSpacing: 0.5,
                               ),
@@ -154,8 +154,8 @@ class NotificationDetailScreen extends StatelessWidget {
                   Text(
                     notification.title,
                     style: const TextStyle(
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                       height: 1.35,
                     ),
@@ -226,7 +226,7 @@ class NotificationDetailScreen extends StatelessWidget {
                   elevation: 0,
                   textStyle: const TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -257,7 +257,7 @@ class NotificationDetailScreen extends StatelessWidget {
                   'Teleconsultation Information',
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -294,7 +294,7 @@ class NotificationDetailScreen extends StatelessWidget {
                   'Medication Dosage Reminder',
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -331,7 +331,7 @@ class NotificationDetailScreen extends StatelessWidget {
                 'Digital Health Vault Sync',
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
@@ -367,7 +367,7 @@ class NotificationDetailScreen extends StatelessWidget {
             value,
             style: const TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: AppColors.textPrimary,
             ),
           ),

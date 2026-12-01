@@ -85,8 +85,8 @@ class BookingSlipScreen extends StatelessWidget {
                       child: Text(
                         'Appointment Slip',
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -117,8 +117,11 @@ class BookingSlipScreen extends StatelessWidget {
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        child: Column(
-          children: [
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              children: [
             // ==========================================
             // MAIN PROFESSIONAL SLIP (TICKET CARD)
             // ==========================================
@@ -145,72 +148,81 @@ class BookingSlipScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         // CareSpectrum Logo & Title
-                        Row(
-                          children: [
-                            Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(9),
-                                child: Image.asset(
-                                  'assets/icons/app_icon.png',
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const Icon(
-                                    Icons.medical_services_rounded,
-                                    size: 20,
-                                    color: AppColors.primary,
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(9),
+                                  child: Image.asset(
+                                    'assets/icons/app_icon.png',
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => const Icon(
+                                      Icons.medical_services_rounded,
+                                      size: 20,
+                                      color: AppColors.primary,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            const Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text.rich(
-                                  TextSpan(
-                                    children: [
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text.rich(
                                       TextSpan(
-                                        text: 'Care',
-                                        style: TextStyle(
-                                          fontSize: 16.5,
-                                          fontWeight: FontWeight.w800,
-                                          color: Color(0xFF0F172A),
-                                          letterSpacing: -0.2,
-                                        ),
+                                        children: [
+                                          TextSpan(
+                                            text: 'Care',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF0F172A),
+                                              letterSpacing: -0.2,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: 'Spectrum',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.primary,
+                                              letterSpacing: -0.2,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      TextSpan(
-                                        text: 'Spectrum',
-                                        style: TextStyle(
-                                          fontSize: 16.5,
-                                          fontWeight: FontWeight.w800,
-                                          color: AppColors.primary,
-                                          letterSpacing: -0.2,
-                                        ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      'E-Appointment Medical Pass',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: AppColors.textMuted,
+                                        fontWeight: FontWeight.w400,
                                       ),
-                                    ],
-                                  ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
                                 ),
-                                Text(
-                                  'E-Appointment Medical Pass',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: AppColors.textMuted,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: 8),
 
                         // Confirmed Status Pill
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(
                             color: const Color(0xFFECFDF5),
                             borderRadius: BorderRadius.circular(20),
@@ -228,8 +240,8 @@ class BookingSlipScreen extends StatelessWidget {
                               Text(
                                 'CONFIRMED',
                                 style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
                                   color: Color(0xFF047857),
                                   letterSpacing: 0.3,
                                 ),
@@ -254,9 +266,15 @@ class BookingSlipScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildInfoColumn('Booking Reference', refId, isHighlighted: true),
-                            _buildInfoColumn('Token Number', tokenNo, isHighlighted: true),
-                            _buildInfoColumn('Consultation Type', isTeleconsult ? 'Video Call' : 'In-Person'),
+                            Expanded(
+                              child: _buildInfoColumn('Booking Ref', refId, isHighlighted: true),
+                            ),
+                            Expanded(
+                              child: _buildInfoColumn('Token No.', tokenNo, isHighlighted: true),
+                            ),
+                            Expanded(
+                              child: _buildInfoColumn('Consult Type', isTeleconsult ? 'Video Call' : 'In-Person'),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 16),
@@ -289,17 +307,17 @@ class BookingSlipScreen extends StatelessWidget {
                                   Text(
                                     doctor.name,
                                     style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w600,
                                       color: AppColors.textPrimary,
                                     ),
                                   ),
-                                  const SizedBox(height: 3),
+                                  const SizedBox(height: 2),
                                   Text(
                                     doctor.specialty,
                                     style: const TextStyle(
                                       fontSize: 12,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w500,
                                       color: AppColors.primary,
                                     ),
                                   ),
@@ -332,8 +350,8 @@ class BookingSlipScreen extends StatelessWidget {
                                 child: Text(
                                   '${_getWeekdayName(selectedDate)}, ${selectedDate.day} ${_getMonthAbbr(selectedDate.month)} ${selectedDate.year}',
                                   style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
                                     color: AppColors.textPrimary,
                                   ),
                                 ),
@@ -353,8 +371,8 @@ class BookingSlipScreen extends StatelessWidget {
                               Text(
                                 selectedSlot,
                                 style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
                                   color: AppColors.primary,
                                 ),
                               ),
@@ -368,18 +386,17 @@ class BookingSlipScreen extends StatelessWidget {
                           'Patient Information',
                           style: TextStyle(
                             fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary,
                             letterSpacing: -0.1,
                           ),
                         ),
                         const SizedBox(height: 10),
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildPatientInfoItem('Patient Name', patientName),
-                            _buildPatientInfoItem('Age', '$patientAge Years'),
-                            _buildPatientInfoItem('Mobile', patientPhone),
+                            Expanded(child: _buildPatientInfoItem('Patient Name', patientName)),
+                            Expanded(child: _buildPatientInfoItem('Age', '$patientAge Years')),
+                            Expanded(child: _buildPatientInfoItem('Mobile', patientPhone)),
                           ],
                         ),
                         const SizedBox(height: 12),
@@ -421,7 +438,7 @@ class BookingSlipScreen extends StatelessWidget {
                                       paymentMethod,
                                       style: const TextStyle(
                                         fontSize: 13,
-                                        fontWeight: FontWeight.w700,
+                                        fontWeight: FontWeight.w600,
                                         color: AppColors.textPrimary,
                                       ),
                                     ),
@@ -440,8 +457,8 @@ class BookingSlipScreen extends StatelessWidget {
                                 Text(
                                   doctor.fee,
                                   style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w600,
                                     color: AppColors.primary,
                                   ),
                                 ),
@@ -499,7 +516,7 @@ class BookingSlipScreen extends StatelessWidget {
                   'Download Slip (PDF)',
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.primary,
                   ),
                 ),
@@ -539,13 +556,15 @@ class BookingSlipScreen extends StatelessWidget {
                 child: const Text(
                   'Return to Home Dashboard',
                   style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -612,18 +631,18 @@ class BookingSlipScreen extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textMuted,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           value,
           style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: AppColors.textSecondary,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textPrimary,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -639,7 +658,7 @@ class BookingSlipScreen extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: 10.5,
             color: AppColors.textMuted,
           ),
         ),
@@ -647,8 +666,8 @@ class BookingSlipScreen extends StatelessWidget {
         Text(
           value,
           style: TextStyle(
-            fontSize: isHighlighted ? 13 : 12.5,
-            fontWeight: isHighlighted ? FontWeight.w800 : FontWeight.w600,
+            fontSize: isHighlighted ? 12.5 : 12,
+            fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
             color: isHighlighted ? AppColors.primary : AppColors.textPrimary,
           ),
           maxLines: 1,

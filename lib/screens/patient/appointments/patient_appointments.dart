@@ -165,8 +165,8 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
               const Text(
                 'Teleconsultation Security Policy',
                 style: TextStyle(
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
@@ -196,7 +196,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                   ),
                   child: const Text(
                     'Understood',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -249,8 +249,8 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                 const Text(
                   'Cancel Appointment',
                   style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -267,7 +267,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                   'Reason for cancellation:',
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -309,7 +309,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight:
-                                      isSel ? FontWeight.w700 : FontWeight.w500,
+                                      isSel ? FontWeight.w600 : FontWeight.w400,
                                   color: isSel
                                       ? AppColors.primaryDark
                                       : AppColors.textPrimary,
@@ -382,7 +382,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                         ),
                         child: const Text(
                           'Confirm Cancel',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                          style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -447,8 +447,8 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                 child: Text(
                   'My Appointments',
                   style: TextStyle(
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -525,7 +525,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
               label,
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: isSelected ? Colors.white : AppColors.textSecondary,
               ),
             ),
@@ -564,7 +564,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                 'No $status Appointments',
                 style: const TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
@@ -687,7 +687,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                         isTeleconsult ? 'Video Call' : 'Hospital Visit',
                         style: TextStyle(
                           fontSize: 10,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: isTeleconsult
                               ? const Color(0xFF0369A1)
                               : const Color(0xFF15803D),
@@ -725,7 +725,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                             : 'CANCELLED',
                     style: TextStyle(
                       fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: isUpcoming
                           ? const Color(0xFF047857)
                           : isCompleted
@@ -840,7 +840,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                         appt.doctorName,
                         style: const TextStyle(
                           fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -849,7 +849,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                         appt.specialty,
                         style: const TextStyle(
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: AppColors.primary,
                         ),
                       ),
@@ -890,7 +890,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                     appt.date,
                     style: const TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -905,7 +905,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                     appt.time,
                     style: const TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.primary,
                     ),
                   ),
@@ -914,7 +914,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                     appt.fee,
                     style: const TextStyle(
                       fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -950,7 +950,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                           '${appt.doctorName} is online & ready for session!',
                           style: const TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             color: Color(0xFF047857),
                           ),
                         ),
@@ -983,7 +983,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                             'Doctor will initiate call at ${appt.time} (Patient dial disabled)',
                             style: const TextStyle(
                               fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -1019,7 +1019,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                         'Reason: ${appt.cancelReason}',
                         style: const TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: Color(0xFFB91C1C),
                         ),
                       ),
@@ -1049,7 +1049,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
                       ),
                     ),
                   ),
@@ -1069,7 +1069,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                           borderRadius: BorderRadius.circular(8),
                         ),
                         elevation: 0,
-                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ),
@@ -1097,7 +1097,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                             borderRadius: BorderRadius.circular(8),
                           ),
                           elevation: 0,
-                          textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                          textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -1121,7 +1121,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                         '${appt.patientRating!.toStringAsFixed(1)} ★ Rated',
                         style: const TextStyle(
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: Color(0xFFB45309),
                         ),
                       ),
@@ -1130,7 +1130,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                         '• Verified Review',
                         style: TextStyle(
                           fontSize: 10,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: Color(0xFFD97706),
                         ),
                       ),
@@ -1141,7 +1141,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                           'Edit Review',
                           style: TextStyle(
                             fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.primary,
                           ),
                         ),
@@ -1169,7 +1169,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                       elevation: 0,
                       textStyle: const TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -1189,7 +1189,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
                       ),
                     ),
                   ),
@@ -1214,7 +1214,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                           borderRadius: BorderRadius.circular(8),
                         ),
                         elevation: 0,
-                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                       ),
                       child: const Text('Book Follow-up'),
                     ),
@@ -1243,7 +1243,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                    textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
                   ),
                 ),
               ),

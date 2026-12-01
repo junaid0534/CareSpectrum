@@ -181,7 +181,7 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
               'Hospital Amenities',
               style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -271,8 +271,8 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
                       child: Text(
                         'Live OT Tracker',
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -312,7 +312,7 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
                   'SURGICAL TIMELINE',
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 0.5,
                     color: AppColors.textMuted,
                   ),
@@ -321,7 +321,7 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
                   'Stage 4 of 7 Active',
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.primary,
                   ),
                 ),
@@ -379,7 +379,7 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
                       'IN SURGERY',
                       style: TextStyle(
                         fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: Color(0xFF047857),
                         letterSpacing: 0.3,
                       ),
@@ -391,7 +391,7 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
                 'Suite #03 • Shifa Int.',
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: AppColors.textSecondary,
                 ),
               ),
@@ -403,8 +403,8 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
           Text(
             _caseDetails.procedureName,
             style: const TextStyle(
-              fontSize: 15.5,
-              fontWeight: FontWeight.w800,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
           ),
@@ -430,7 +430,7 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
                     'ELAPSED TIME',
                     style: TextStyle(
                       fontSize: 9.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.textMuted,
                       letterSpacing: 0.5,
                     ),
@@ -439,26 +439,31 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
                   Text(
                     _formatElapsedTime(_elapsedSeconds),
                     style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                       fontFamily: 'monospace',
                     ),
                   ),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Est: ${_caseDetails.estimatedEndTime} (~30m left)',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryDark,
+              const SizedBox(width: 8),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Est: ${_caseDetails.estimatedEndTime} (~30m left)',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.primaryDark,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
@@ -497,7 +502,7 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
               value,
               style: const TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -572,7 +577,7 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
           'NOW',
           style: TextStyle(
             fontSize: 9,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: AppColors.primaryDark,
           ),
         ),
@@ -616,10 +621,10 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: m.isCurrent
-                      ? FontWeight.w700
+                      ? FontWeight.w600
                       : m.isCompleted
-                          ? FontWeight.w600
-                          : FontWeight.w500,
+                          ? FontWeight.w500
+                          : FontWeight.w400,
                   color: m.isCurrent
                       ? AppColors.textPrimary
                       : m.isCompleted
@@ -673,20 +678,26 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.notifications_active_outlined,
-                      size: 16, color: AppColors.primary),
-                  SizedBox(width: 8),
-                  Text(
-                    'SMS Alerts for Family',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+              const Expanded(
+                child: Row(
+                  children: [
+                    Icon(Icons.notifications_active_outlined,
+                        size: 16, color: AppColors.primary),
+                    SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'SMS Alerts for Family',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textPrimary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Switch.adaptive(
                 value: _smsAlertsEnabled,
@@ -712,7 +723,7 @@ class _LiveOtTrackerScreenState extends State<LiveOtTrackerScreen> {
                     'Call Waiting Lounge Desk (Ext. 4021)',
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.primary,
                     ),
                   ),

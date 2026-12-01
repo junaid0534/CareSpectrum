@@ -279,8 +279,8 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                           Text(
                             'Upload Medical Record',
                             style: TextStyle(
-                              fontSize: 16.5,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary,
                             ),
                           ),
@@ -328,7 +328,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                         labelStyle: TextStyle(
                           fontSize: 11.5,
                           fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w500,
+                              isSelected ? FontWeight.w600 : FontWeight.w400,
                           color: isSelected
                               ? AppColors.primary
                               : AppColors.textSecondary,
@@ -489,8 +489,8 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: fileSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
                                 color: fileSelected
                                     ? const Color(0xFF047857)
                                     : AppColors.textSecondary,
@@ -502,7 +502,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                               'Browse',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.primary,
                               ),
                             ),
@@ -580,7 +580,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                       'Save to Health Vault',
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -644,8 +644,8 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                       child: Text(
                         'Medical Records',
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -710,8 +710,8 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                         child: Text(
                           'Organize All Your Records',
                           style: TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary,
                           ),
                         ),
@@ -736,7 +736,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                               'Encrypted',
                               style: TextStyle(
                                 fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: Color(0xFF059669),
                               ),
                             ),
@@ -765,9 +765,9 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
               child: Text(
                 'SELECT CATEGORY',
                 style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.7,
                   color: AppColors.textSecondary,
                 ),
               ),
@@ -855,7 +855,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                             'AI Surgical Wound Monitor',
                             style: TextStyle(
                               fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: Color(0xFF065F46),
                             ),
                           ),
@@ -923,7 +923,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                             'Live Operation Theater (OT) Tracker',
                             style: TextStyle(
                               fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: Color(0xFF0369A1),
                             ),
                           ),
@@ -991,7 +991,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                             'Pre-Op Fasting (NPO) & Safety Guard',
                             style: TextStyle(
                               fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: Color(0xFF92400E),
                             ),
                           ),
@@ -1059,7 +1059,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                             'Daily Medication Reminder',
                             style: TextStyle(
                               fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: Color(0xFF6B21A8),
                             ),
                           ),
@@ -1152,7 +1152,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
                 maxLines: 1,

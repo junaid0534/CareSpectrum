@@ -13,7 +13,7 @@ void _showLogoutDialog(BuildContext context) {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text(
           'Confirm Sign Out',
-          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         content: const Text(
           'Are you sure you want to log out of your CareSpectrum account?',
@@ -73,8 +73,8 @@ void _showLogoutDialog(BuildContext context) {
                 child: Text(
                   'My Profile',
                   style: TextStyle(
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -131,8 +131,8 @@ void _showLogoutDialog(BuildContext context) {
                           child: Text(
                             'J',
                             style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 23,
+                              fontWeight: FontWeight.w600,
                               color: Colors.white,
                             ),
                           ),
@@ -148,8 +148,8 @@ void _showLogoutDialog(BuildContext context) {
                             const Text(
                               'Junaid',
                               style: TextStyle(
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.textPrimary,
                               ),
                             ),
@@ -158,6 +158,7 @@ void _showLogoutDialog(BuildContext context) {
                               'patient@carespectrum.com',
                               style: TextStyle(
                                 fontSize: 12,
+                                fontWeight: FontWeight.w400,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -173,7 +174,7 @@ void _showLogoutDialog(BuildContext context) {
                                 'Patient ID: #CS-9402',
                                 style: TextStyle(
                                   fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                   color: AppColors.primary,
                                 ),
                               ),
@@ -373,7 +374,7 @@ void _showLogoutDialog(BuildContext context) {
                   'Log Out',
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: Color(0xFFEF4444),
                   ),
                 ),
@@ -401,7 +402,7 @@ void _showLogoutDialog(BuildContext context) {
           title,
           style: const TextStyle(
             fontSize: 11,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: AppColors.textMuted,
             letterSpacing: 0.5,
           ),
@@ -416,8 +417,8 @@ void _showLogoutDialog(BuildContext context) {
         Text(
           value,
           style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
             color: AppColors.textPrimary,
           ),
         ),
@@ -474,7 +475,7 @@ void _showLogoutDialog(BuildContext context) {
                     title,
                     style: const TextStyle(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.textPrimary,
                     ),
                   ),

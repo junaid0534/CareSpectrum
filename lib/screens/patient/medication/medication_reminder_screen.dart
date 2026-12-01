@@ -160,7 +160,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                     'Add Medication Reminder',
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -207,7 +207,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                 'TIME OF DAY',
                 style: TextStyle(
                   fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 0.5,
                   color: AppColors.textMuted,
                 ),
@@ -236,7 +236,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                               period,
                               style: TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: isSel ? FontWeight.w600 : FontWeight.w400,
                                 color: isSel ? Colors.white : AppColors.textPrimary,
                               ),
                             ),
@@ -255,7 +255,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                 'MEAL INSTRUCTION',
                 style: TextStyle(
                   fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 0.5,
                   color: AppColors.textMuted,
                 ),
@@ -284,7 +284,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                               meal,
                               style: TextStyle(
                                 fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: isSel ? FontWeight.w600 : FontWeight.w400,
                                 color: isSel ? AppColors.primary : AppColors.textSecondary,
                               ),
                             ),
@@ -350,7 +350,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                 ),
                 child: const Text(
                   'Set Reminder',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -400,8 +400,8 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                       child: Text(
                         'Medication Reminder',
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -487,7 +487,9 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                       item['day'],
                       style: TextStyle(
                         fontSize: 10,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: (isSelected || isToday)
+                            ? FontWeight.w600
+                            : FontWeight.w500,
                         color: isSelected
                             ? Colors.white
                             : (isToday ? AppColors.primary : AppColors.textMuted),
@@ -498,7 +500,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                       item['date'],
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: isSelected
                             ? Colors.white
                             : (isToday ? AppColors.primary : AppColors.textPrimary),
@@ -566,7 +568,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                     '$percent%',
                     style: const TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -584,14 +586,19 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '$_takenCount of $_totalCount Taken',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                    Flexible(
+                      child: Text(
+                        '$_takenCount of $_totalCount Taken',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                       decoration: BoxDecoration(
@@ -608,7 +615,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                             '6d Streak',
                             style: TextStyle(
                               fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               color: Color(0xFFB45309),
                             ),
                           ),
@@ -657,7 +664,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
               backgroundColor: AppColors.surface,
               labelStyle: TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w700,
+                fontWeight: isSel ? FontWeight.w600 : FontWeight.w500,
                 color: isSel ? Colors.white : AppColors.textSecondary,
               ),
               shape: RoundedRectangleBorder(
@@ -727,7 +734,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                         med.name,
                         style: const TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                         maxLines: 1,
@@ -745,7 +752,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                           '${med.stockLeft} left',
                           style: const TextStyle(
                             fontSize: 9,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: Color(0xFFDC2626),
                           ),
                         ),
@@ -764,7 +771,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                       med.time,
                       style: const TextStyle(
                         fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -777,7 +784,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                         med.mealInstruction,
                         style: const TextStyle(
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w400,
                           color: AppColors.textSecondary,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -791,7 +798,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                       med.dosage,
                       style: const TextStyle(
                         fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -838,7 +845,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                     med.isTaken ? 'Taken' : 'Take',
                     style: TextStyle(
                       fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: med.isTaken
                           ? const Color(0xFF047857)
                           : AppColors.primary,

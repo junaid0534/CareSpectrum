@@ -143,7 +143,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
             'Patient Clinical Chart',
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
           ),
@@ -216,7 +216,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                 widget.patientName.split(' ').map((n) => n.isNotEmpty ? n[0] : '').take(2).join(),
                 style: const TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w600,
                   color: Colors.white,
                 ),
               ),
@@ -234,7 +234,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                       widget.patientName,
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -248,7 +248,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                         widget.mrn,
                         style: const TextStyle(
                           fontSize: 10,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.primary,
                         ),
                       ),
@@ -260,7 +260,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                   '${widget.patientAgeGender} • Blood: ${widget.bloodGroup}',
                   style: const TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -276,7 +276,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: Color(0xFF0284C7),
                         ),
                       ),
@@ -313,11 +313,11 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                 children: [
                   const TextSpan(
                     text: 'Allergy Alert: ',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   TextSpan(
                     text: widget.allergyWarning,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
@@ -368,7 +368,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                   tabs[i],
                   style: TextStyle(
                     fontSize: 11.5,
-                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                     color: isSelected ? AppColors.primary : AppColors.textSecondary,
                   ),
                 ),
@@ -407,11 +407,11 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
           children: [
             Text(
               'Current Post-Op Vitals',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
             ),
             Text(
               'Recorded: Today 02:40 PM',
-              style: TextStyle(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -494,11 +494,11 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                 children: [
                   Text(
                     'Visual Pain Score (VAS)',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                   ),
                   Text(
                     '3 / 10 • Mild Pain',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFF59E0B)),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFFF59E0B)),
                   ),
                 ],
               ),
@@ -555,7 +555,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                 ),
                 child: Text(
                   status,
-                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: statusColor),
+                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w500, color: statusColor),
                 ),
               ),
             ],
@@ -567,19 +567,19 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
             children: [
               Text(
                 value,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.textPrimary),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
               ),
               const SizedBox(width: 3),
               Text(
                 unit,
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w400, color: AppColors.textMuted),
               ),
             ],
           ),
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -624,7 +624,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
       children: [
         const Text(
           'Diagnostic Reports & Pathology',
-          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
         ),
         const SizedBox(height: 10),
         ...labs.map((lab) {
@@ -646,7 +646,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                       Expanded(
                         child: Text(
                           lab['title'] as String,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                         ),
                       ),
                       Container(
@@ -657,7 +657,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                         ),
                         child: Text(
                           lab['status'] as String,
-                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: lab['statusColor'] as Color),
+                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w500, color: lab['statusColor'] as Color),
                         ),
                       ),
                     ],
@@ -665,7 +665,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                   const SizedBox(height: 3),
                   Text(
                     lab['date'] as String,
-                    style: const TextStyle(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -715,7 +715,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
           children: [
             const Text(
               'Active Prescriptions',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
             ),
             InkWell(
               onTap: () {
@@ -733,7 +733,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
               },
               child: const Text(
                 '+ Add Rx',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary),
               ),
             ),
           ],
@@ -767,12 +767,12 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                       children: [
                         Text(
                           m['name'] as String,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '${m['dose']} • ${m['duration']}',
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w400, color: AppColors.textSecondary),
                         ),
                       ],
                     ),
@@ -785,7 +785,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                     ),
                     child: Text(
                       m['tag'] as String,
-                      style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.textMuted),
+                      style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w500, color: AppColors.textMuted),
                     ),
                   ),
                 ],
@@ -807,7 +807,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
           children: [
             const Text(
               'Clinical Progress Note (SOAP)',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
             ),
             InkWell(
               onTap: () {
@@ -825,7 +825,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
               },
               child: const Text(
                 '+ Add Note',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary),
               ),
             ),
           ],
@@ -892,14 +892,14 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: color),
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
             text,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary, height: 1.35),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: AppColors.textPrimary, height: 1.35),
           ),
         ],
       ),
@@ -958,7 +958,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -992,7 +992,7 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ),
             ),

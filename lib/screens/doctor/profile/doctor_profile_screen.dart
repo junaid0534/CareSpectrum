@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
 import '../schedule/doctor_schedule_screen.dart';
+import '../hospital/doctor_hospital_partnership_screen.dart';
 import '../../patient/patient_shell.dart';
 import '../../login_screen.dart';
 
@@ -110,7 +111,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
             'Doctor Profile',
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
           ),
@@ -213,7 +214,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   'Dr. Salman Haider',
                   style: TextStyle(
                     fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -282,7 +283,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           val,
           style: TextStyle(
             fontSize: 15.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: color,
           ),
         ),
@@ -378,7 +379,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           ),
           child: Text(
             badge,
-            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: badgeColor),
+            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: badgeColor),
           ),
         ),
       ],
@@ -581,6 +582,20 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           ),
           const Divider(height: 1, color: AppColors.border),
 
+          // Hospital Partnership (Doctor creates Hospital Admin Login)
+          _buildActionRow(
+            icon: Icons.local_hospital_outlined,
+            iconColor: AppColors.secondary,
+            title: 'Hospital Partnership',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const DoctorHospitalPartnershipScreen()),
+              );
+            },
+          ),
+          const Divider(height: 1, color: AppColors.border),
+
           // Switch to Patient Portal (Enlarged row)
           _buildActionRow(
             icon: Icons.swap_horiz_rounded,
@@ -659,7 +674,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           'Log Out from Session',
           style: TextStyle(
             fontSize: 13.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: Color(0xFFEF4444),
           ),
         ),
@@ -679,7 +694,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Log Out', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        title: const Text('Log Out', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
         content: const Text(
           'Are you sure you want to log out from Dr. Salman Haider\'s clinical session?',
           style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
@@ -704,7 +719,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               elevation: 0,
             ),
-            child: const Text('Log Out', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text('Log Out', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
         ],
       ),

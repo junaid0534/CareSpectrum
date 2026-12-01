@@ -144,8 +144,8 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                       child: Text(
                         'Patient Details',
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -209,7 +209,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                               widget.doctor.name,
                               style: const TextStyle(
                                 fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.textPrimary,
                               ),
                             ),
@@ -219,7 +219,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                               style: const TextStyle(
                                 fontSize: 11.5,
                                 color: AppColors.primary,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
@@ -235,7 +235,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                           widget.doctor.fee,
                           style: const TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.primaryDark,
                           ),
                         ),
@@ -253,12 +253,16 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                         color: AppColors.primary,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        widget.consultMode,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                      Flexible(
+                        child: Text(
+                          widget.consultMode,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       const Spacer(),
@@ -269,7 +273,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                         '$dateStr • ${widget.selectedSlot}',
                         style: const TextStyle(
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -312,7 +316,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                           'Myself (Junaid)',
                           style: TextStyle(
                             fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: _isForSelf ? FontWeight.w600 : FontWeight.w400,
                             color: _isForSelf
                                 ? AppColors.primaryDark
                                 : AppColors.textSecondary,
@@ -350,7 +354,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                           'Family Member',
                           style: TextStyle(
                             fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: !_isForSelf ? FontWeight.w600 : FontWeight.w400,
                             color: !_isForSelf
                                 ? AppColors.primaryDark
                                 : AppColors.textSecondary,
@@ -401,12 +405,14 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                 controller: _reasonController,
                 maxLines: 3,
                 style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w400,
                   color: AppColors.textPrimary,
                 ),
                 decoration: const InputDecoration(
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                   contentPadding: EdgeInsets.all(12),
                 ),
               ),
@@ -425,8 +431,8 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                 label: const Text(
                   'Continue to Payment',
                   style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -453,8 +459,8 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         text: TextSpan(
           text: label,
           style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
             color: AppColors.textPrimary,
           ),
           children: isRequired
@@ -463,8 +469,8 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                     text: ' *',
                     style: TextStyle(
                       color: AppColors.error,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
                     ),
                   ),
                 ]
@@ -489,12 +495,14 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         controller: controller,
         keyboardType: keyboardType,
         style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w400,
           color: AppColors.textPrimary,
         ),
         decoration: const InputDecoration(
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
           contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         ),
       ),

@@ -165,8 +165,8 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                       child: Text(
                         'Select Date & Time',
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -288,7 +288,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                   doc.name,
                   style: const TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                   maxLines: 1,
@@ -305,7 +305,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                     doc.specialty,
                     style: const TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.primaryDark,
                     ),
                     maxLines: 1,
@@ -328,7 +328,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
               doc.fee,
               style: const TextStyle(
                 fontSize: 12.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: AppColors.primaryDark,
               ),
             ),
@@ -400,7 +400,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
+                            isSelected ? FontWeight.w600 : FontWeight.w400,
                         color: isSelected
                             ? AppColors.textPrimary
                             : AppColors.textSecondary,
@@ -430,7 +430,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
               'Select Date',
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -443,7 +443,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                   '${_getMonthFullName(_selectedDate.month)} ${_selectedDate.year}',
                   style: const TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.primary,
                   ),
                 ),
@@ -497,7 +497,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w500,
+                              isSelected ? FontWeight.w600 : FontWeight.w400,
                           color: isSelected
                               ? Colors.white.withValues(alpha: 0.9)
                               : AppColors.textMuted,
@@ -508,7 +508,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                         '${date.day}',
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: isSelected ? Colors.white : AppColors.textPrimary,
                         ),
                       ),
@@ -547,7 +547,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
               'Select Time Slot',
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -573,7 +573,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                   entry.key,
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -626,7 +626,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight:
-                                  isSelected ? FontWeight.w700 : FontWeight.w600,
+                                  isSelected ? FontWeight.w600 : FontWeight.w500,
                               color: isSelected
                                   ? Colors.white
                                   : (isAvailable
@@ -668,24 +668,29 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Selected Slot',
-                    style: TextStyle(fontSize: 11, color: AppColors.textMuted),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$dateStr • $_selectedSlot',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Selected Slot',
+                      style: TextStyle(fontSize: 11, color: AppColors.textMuted),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      '$dateStr • $_selectedSlot',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -698,7 +703,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                     widget.doctor.fee,
                     style: const TextStyle(
                       fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.primary,
                     ),
                   ),
@@ -717,7 +722,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                 'Continue to Patient Details',
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               style: ElevatedButton.styleFrom(

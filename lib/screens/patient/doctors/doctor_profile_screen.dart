@@ -157,8 +157,8 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                       child: Text(
                         'Doctor Profile',
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -324,8 +324,8 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 Text(
                   doc.name,
                   style: const TextStyle(
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -340,7 +340,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                     doc.specialty,
                     style: const TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.primaryDark,
                     ),
                   ),
@@ -471,7 +471,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 value,
                 style: const TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
@@ -502,7 +502,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           'Select Consultation Mode to Book',
           style: TextStyle(
             fontSize: 14.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: AppColors.textPrimary,
           ),
         ),
@@ -607,7 +607,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: isSelected ? AppColors.primaryDark : AppColors.textPrimary,
               ),
             ),
@@ -624,7 +624,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 fee,
                 style: const TextStyle(
                   fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.primary,
                 ),
               ),
@@ -646,7 +646,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           'About Doctor',
           style: TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: AppColors.textPrimary,
           ),
         ),
@@ -682,7 +682,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           'Clinical Specializations',
           style: TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: AppColors.textPrimary,
           ),
         ),
@@ -759,7 +759,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   'PMDC & CPSP Certified Specialist',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -795,7 +795,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           'Select Schedule Slot',
           style: TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: AppColors.textPrimary,
           ),
         ),
@@ -817,7 +817,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   backgroundColor: AppColors.surface,
                   labelStyle: TextStyle(
                     fontSize: 12,
-                    fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: isSel ? FontWeight.w600 : FontWeight.w400,
                     color: isSel ? Colors.white : AppColors.textSecondary,
                   ),
                   side: BorderSide(
@@ -877,7 +877,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                       _availableSlots[idx],
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: isSel ? FontWeight.w600 : FontWeight.w400,
                         color: isSel ? AppColors.primaryDark : AppColors.textPrimary,
                       ),
                     ),
@@ -905,7 +905,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
               'Patient Reviews',
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -917,7 +917,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   '${doc.rating} (${doc.reviews} reviews)',
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -944,7 +944,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   'Anti-Fraud Verification: Reviews are restricted to patients with a completed booking.',
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Color(0xFF047857),
                   ),
                 ),
@@ -969,41 +969,48 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            r['patient'] as String,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFECFDF5),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.check, size: 10, color: Color(0xFF10B981)),
-                                SizedBox(width: 2),
-                                Text(
-                                  'Verified',
-                                  style: TextStyle(
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF047857),
-                                  ),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                r['patient'] as String,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
                                 ),
-                              ],
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFECFDF5),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.check, size: 10, color: Color(0xFF10B981)),
+                                  SizedBox(width: 2),
+                                  Text(
+                                    'Verified',
+                                    style: TextStyle(
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: Color(0xFF047857),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         r['date'] as String,
                         style: const TextStyle(

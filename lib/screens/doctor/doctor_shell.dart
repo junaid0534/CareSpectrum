@@ -8,6 +8,7 @@ import 'schedule/doctor_schedule_screen.dart';
 import 'profile/doctor_profile_screen.dart';
 import 'notifications/doctor_notifications_screen.dart';
 import 'prescription/doctor_prescription_screen.dart';
+import 'hospital/doctor_hospital_partnership_screen.dart';
 import '../patient/patient_shell.dart';
 import '../login_screen.dart';
 
@@ -436,6 +437,16 @@ class _DoctorShellState extends State<DoctorShell> {
                       );
                     },
                   ),
+                  _buildSidebarActionTile(
+                    icon: Icons.local_hospital_outlined,
+                    label: 'Hospital Partnership',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const DoctorHospitalPartnershipScreen()),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -610,176 +621,297 @@ class _DoctorShellState extends State<DoctorShell> {
   Widget _buildDoctorDrawer() {
     return Drawer(
       backgroundColor: AppColors.surface,
-      child: SafeArea(
-        child: Column(
-          children: [
-            // Header Profile
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: AppColors.border)),
+      width: 280,
+      child: Column(
+        children: [
+          // Clean Clinical Header
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 52, 20, 20),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF0284C7),
+                  Color(0xFF0369A1),
+                ],
               ),
-              child: const Row(
-                children: [
-                  CircleAvatar(
-                    radius: 24,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      width: 1.8,
+                    ),
+                  ),
+                  child: const CircleAvatar(
+                    radius: 23,
+                    backgroundColor: Color(0xFFE0F2FE),
                     backgroundImage: NetworkImage(
                       'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80',
                     ),
                   ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Dr. Salman Haider',
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
-                          ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Dr. Salman Haider',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                          letterSpacing: -0.1,
                         ),
-                        Text(
-                          'Consultant Surgeon • Shifa',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
-                          ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Consultant Surgeon',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.white.withValues(alpha: 0.85),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Concise Navigation Options
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              children: [
+                _buildDoctorDrawerTile(
+                  icon: Icons.dashboard_outlined,
+                  activeIcon: Icons.dashboard_rounded,
+                  title: 'Dashboard',
+                  isSelected: _currentIndex == 0,
+                  onTap: () {
+                    Navigator.pop(context);
+                    _onTabTapped(0);
+                  },
+                ),
+                _buildDoctorDrawerTile(
+                  icon: Icons.calendar_month_outlined,
+                  activeIcon: Icons.calendar_month_rounded,
+                  title: 'Bookings',
+                  isSelected: _currentIndex == 1,
+                  onTap: () {
+                    Navigator.pop(context);
+                    _onTabTapped(1);
+                  },
+                ),
+                _buildDoctorDrawerTile(
+                  icon: Icons.meeting_room_outlined,
+                  activeIcon: Icons.meeting_room_rounded,
+                  title: 'Live OT',
+                  isSelected: _currentIndex == 2,
+                  onTap: () {
+                    Navigator.pop(context);
+                    _onTabTapped(2);
+                  },
+                ),
+                _buildDoctorDrawerTile(
+                  icon: Icons.camera_enhance_outlined,
+                  activeIcon: Icons.camera_enhance_rounded,
+                  title: 'AI Triage',
+                  isSelected: _currentIndex == 3,
+                  onTap: () {
+                    Navigator.pop(context);
+                    _onTabTapped(3);
+                  },
+                ),
+                _buildDoctorDrawerTile(
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
+                  title: 'Profile',
+                  isSelected: _currentIndex == 4,
+                  onTap: () {
+                    Navigator.pop(context);
+                    _onTabTapped(4);
+                  },
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Divider(height: 1, color: AppColors.border),
+                ),
+                _buildDoctorDrawerTile(
+                  icon: Icons.notifications_none_rounded,
+                  title: 'Clinical Alerts',
+                  iconColor: const Color(0xFFDC2626),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: const Text(
+                      '2',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFDC2626),
+                      ),
                     ),
                   ),
-                ],
-              ),
-            ),
-
-            // Navigation Options
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.dashboard_rounded, color: AppColors.primary, size: 20),
-                    title: const Text('Dashboard', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _onTabTapped(0);
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.notifications_active_rounded, color: Color(0xFFEF4444), size: 20),
-                    title: const Text('Clinical Alerts & SSI', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444),
-                        borderRadius: BorderRadius.circular(10),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const DoctorNotificationsScreen()),
+                    );
+                  },
+                ),
+                _buildDoctorDrawerTile(
+                  icon: Icons.schedule_rounded,
+                  title: 'OPD Schedule',
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const DoctorScheduleScreen()),
+                    );
+                  },
+                ),
+                _buildDoctorDrawerTile(
+                  icon: Icons.medication_outlined,
+                  title: 'Digital Rx',
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const DoctorPrescriptionScreen()),
+                    );
+                  },
+                ),
+                _buildDoctorDrawerTile(
+                  icon: Icons.local_hospital_outlined,
+                  title: 'Hospital Partner',
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const DoctorHospitalPartnershipScreen(),
                       ),
-                      child: const Text(
-                        '2 New',
-                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white),
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const DoctorNotificationsScreen()),
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.calendar_month_rounded, color: AppColors.primary, size: 20),
-                    title: const Text('Patient Bookings', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _onTabTapped(1);
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.meeting_room_rounded, color: Color(0xFF0284C7), size: 20),
-                    title: const Text('Live OT Telemetry', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _onTabTapped(2);
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.camera_enhance_rounded, color: Color(0xFF10B981), size: 20),
-                    title: const Text('AI SSI Triage Scanner', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _onTabTapped(3);
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.schedule_rounded, color: AppColors.primary, size: 20),
-                    title: const Text('Set OPD Schedule & Slots', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    subtitle: const Text('Working days, timings & fees', style: TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const DoctorScheduleScreen()),
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.medication_rounded, color: Color(0xFF10B981), size: 20),
-                    title: const Text('Digital Rx & Pharmacy Pad', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    subtitle: const Text('Issue verified e-prescriptions', style: TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const DoctorPrescriptionScreen()),
-                      );
-                    },
-                  ),
-                  const Divider(height: 16, color: AppColors.border),
-                  ListTile(
-                    leading: const Icon(Icons.swap_horiz_rounded, color: Color(0xFF0284C7), size: 20),
-                    title: const Text('Switch to Patient Portal', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    subtitle: const Text('View patient-facing app view', style: TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(builder: (_) => const PatientShell()),
-                      );
-                    },
-                  ),
-                ],
-              ),
+                    );
+                  },
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Divider(height: 1, color: AppColors.border),
+                ),
+                _buildDoctorDrawerTile(
+                  icon: Icons.swap_horiz_rounded,
+                  title: 'Patient Portal',
+                  iconColor: const Color(0xFF0284C7),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (_) => const PatientShell()),
+                    );
+                  },
+                ),
+              ],
             ),
+          ),
 
-            // Sign Out
-            Padding(
-              padding: const EdgeInsets.all(16),
+          // Clean Sign Out Footer
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
+                height: 42,
+                child: TextButton.icon(
                   onPressed: () {
+                    Navigator.pop(context);
                     Navigator.of(context).pushAndRemoveUntil(
                       MaterialPageRoute(builder: (_) => const LoginScreen()),
                       (route) => false,
                     );
                   },
-                  icon: const Icon(Icons.logout_rounded, size: 16, color: Color(0xFFDC2626)),
-                  label: const Text('Sign Out'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFDC2626),
-                    side: const BorderSide(color: Color(0xFFFCA5A5)),
-                    minimumSize: const Size(0, 38),
+                  icon: const Icon(Icons.logout_rounded, size: 17, color: Color(0xFFDC2626)),
+                  label: const Text(
+                    'Sign Out',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFFDC2626),
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    backgroundColor: const Color(0xFFFEF2F2),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                 ),
               ),
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDoctorDrawerTile({
+    required IconData icon,
+    IconData? activeIcon,
+    required String title,
+    bool isSelected = false,
+    Color? iconColor,
+    Widget? trailing,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 3),
+      child: Material(
+        color: isSelected
+            ? AppColors.primary.withValues(alpha: 0.08)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          onTap: onTap,
+          dense: true,
+          visualDensity: const VisualDensity(vertical: -0.5),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+          leading: Icon(
+            isSelected ? (activeIcon ?? icon) : icon,
+            size: 19,
+            color: isSelected
+                ? AppColors.primary
+                : iconColor ?? AppColors.textSecondary,
+          ),
+          title: Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              color: isSelected ? AppColors.primaryDark : AppColors.textPrimary,
+            ),
+          ),
+          trailing: trailing,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       ),
     );

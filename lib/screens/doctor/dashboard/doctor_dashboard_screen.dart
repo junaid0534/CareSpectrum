@@ -70,7 +70,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                           'TODAY\'S APPOINTMENTS',
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: 0.6,
                             color: AppColors.textMuted,
                           ),
@@ -92,7 +92,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                             'View All ➔',
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: AppColors.primary,
                             ),
                           ),
@@ -189,7 +189,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       text: 'Care',
                       style: TextStyle(
                         fontSize: 19,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: Color(0xFF0F172A),
                         letterSpacing: -0.3,
                       ),
@@ -198,7 +198,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       text: 'Spectrum',
                       style: TextStyle(
                         fontSize: 19,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.primary,
                         letterSpacing: -0.3,
                       ),
@@ -322,7 +322,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       'Dr. Salman Haider',
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -335,7 +335,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   'Consultant Laparoscopic Surgeon',
                   style: TextStyle(
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -348,7 +348,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       '4.9 (128)',
                       style: TextStyle(
                         fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -359,7 +359,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       'Shifa International',
                       style: TextStyle(
                         fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w400,
                         color: AppColors.textMuted,
                       ),
                     ),
@@ -400,7 +400,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     _isOnline ? 'Online' : 'Away',
                     style: TextStyle(
                       fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: _isOnline ? const Color(0xFF047857) : const Color(0xFFDC2626),
                     ),
                   ),
@@ -424,7 +424,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           'QUICK ACTIONS',
           style: TextStyle(
             fontSize: 11,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             letterSpacing: 0.6,
             color: AppColors.textMuted,
           ),
@@ -580,7 +580,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       badgeText,
                       style: TextStyle(
                         fontSize: 8.5,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         color: badgeColor ?? Colors.white,
                       ),
                     ),
@@ -596,7 +596,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 11.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: AppColors.textPrimary,
             ),
           ),
@@ -645,7 +645,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       'NEXT IN QUEUE • READY',
                       style: TextStyle(
                         fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: Color(0xFF047857),
                         letterSpacing: 0.3,
                       ),
@@ -663,7 +663,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   'Token #03',
                   style: TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.primary,
                   ),
                 ),
@@ -687,7 +687,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     'JT',
                     style: TextStyle(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.primaryDark,
                     ),
                   ),
@@ -702,7 +702,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       'Junaid Tariq',
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -711,7 +711,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                   ],
@@ -761,7 +761,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                         ),
                         textStyle: const TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -794,7 +794,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                         elevation: 0,
                         textStyle: const TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -835,7 +835,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                         elevation: 0,
                         textStyle: const TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -871,7 +871,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                         ),
                         textStyle: const TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -945,7 +945,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 token,
                 style: const TextStyle(
                   fontSize: 10,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
@@ -959,7 +959,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     name,
                     style: const TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -967,7 +967,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     type,
                     style: TextStyle(
                       fontSize: 9.5,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: typeColor,
                     ),
                   ),
@@ -990,7 +990,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       'Video',
                       style: TextStyle(
                         fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: Color(0xFF0284C7),
                       ),
                     ),
@@ -1003,7 +1003,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
               time,
               style: const TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary,
               ),
             ),
