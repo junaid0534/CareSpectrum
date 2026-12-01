@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
 import '../consultation/doctor_video_consultation_screen.dart';
 import 'doctor_add_clinical_note_screen.dart';
+import '../prescription/doctor_prescription_screen.dart';
 
 class DoctorPatientChartScreen extends StatefulWidget {
   final String patientName;
@@ -718,10 +719,15 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
             ),
             InkWell(
               onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Opening prescription writer...'),
-                    behavior: SnackBarBehavior.floating,
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DoctorPrescriptionScreen(
+                      patientName: widget.patientName,
+                      patientAgeGender: widget.patientAgeGender,
+                      mrn: widget.mrn,
+                      diagnosis: widget.diagnosis,
+                    ),
                   ),
                 );
               },

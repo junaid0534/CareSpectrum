@@ -343,8 +343,10 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
       );
     }
 
+    final bool isDesktop = MediaQuery.of(context).size.width >= 700;
+
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+      padding: EdgeInsets.fromLTRB(isDesktop ? 20 : 16, 6, isDesktop ? 20 : 16, 24),
       itemCount: list.length,
       separatorBuilder: (_, __) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -506,91 +508,182 @@ class _DoctorAiTriageScreenState extends State<DoctorAiTriageScreen> {
 
               const SizedBox(height: 10),
 
-              // Doctor Action Buttons Row (Compact 30px)
-              Row(
-                children: [
-                  if (isPending && isHighRisk) ...[
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          _prescribeAntibiotics(item);
-                        },
-                        icon: const Icon(Icons.medication_rounded, size: 13),
-                        label: const Text('Prescribe Antibiotic'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFDC2626),
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(0, 30),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          elevation: 0,
-                          textStyle: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ] else if (isPending) ...[
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          setState(() {
-                            item['status'] = 'Approved';
-                          });
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('${item['patient']}\'s wound scan signed off as Clean Healing ✓'),
-                              backgroundColor: const Color(0xFF10B981),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.check_circle_outline_rounded, size: 13),
-                        label: const Text('Approve Healing ✓'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF10B981),
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(0, 30),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          elevation: 0,
-                          textStyle: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
+              // Doctor Action Buttons Row (Responsive: Compact & Right-Aligned on Laptop, Full-touch on Mobile)
+              Builder(
+                builder: (context) {
+                  final bool isDesktop = MediaQuery.of(context).size.width >= 700;
 
-                  // View AI Scan Detail / Heatmap
-                  OutlinedButton.icon(
-                    onPressed: () => _openScanDetailModal(item),
-                    icon: const Icon(Icons.visibility_outlined, size: 13),
-                    label: const Text('Review Scan'),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: AppColors.surface,
-                      foregroundColor: AppColors.textPrimary,
-                      side: const BorderSide(color: AppColors.border),
-                      minimumSize: const Size(0, 30),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                  if (isDesktop) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        // View AI Scan Detail / Heatmap
+                        OutlinedButton.icon(
+                          onPressed: () => _openScanDetailModal(item),
+                          icon: const Icon(Icons.visibility_outlined, size: 13),
+                          label: const Text('Review Scan'),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: AppColors.surface,
+                            foregroundColor: AppColors.textPrimary,
+                            side: const BorderSide(color: AppColors.border),
+                            minimumSize: const Size(115, 32),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (isPending && isHighRisk) ...[
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              _prescribeAntibiotics(item);
+                            },
+                            icon: const Icon(Icons.medication_rounded, size: 13),
+                            label: const Text('Prescribe Antibiotic'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFDC2626),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(155, 32),
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                              textStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ] else if (isPending) ...[
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                item['status'] = 'Approved';
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('${item['patient']}\'s wound scan signed off as Clean Healing ✓'),
+                                  backgroundColor: const Color(0xFF10B981),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.check_circle_outline_rounded, size: 13),
+                            label: const Text('Approve Healing ✓'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF10B981),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(140, 32),
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                              textStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    );
+                  }
+
+                  // Mobile View (Unchanged Original Full-Touch Width)
+                  return Row(
+                    children: [
+                      if (isPending && isHighRisk) ...[
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              _prescribeAntibiotics(item);
+                            },
+                            icon: const Icon(Icons.medication_rounded, size: 13),
+                            label: const Text('Prescribe Antibiotic'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFDC2626),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 30),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                              textStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ] else if (isPending) ...[
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                item['status'] = 'Approved';
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('${item['patient']}\'s wound scan signed off as Clean Healing ✓'),
+                                  backgroundColor: const Color(0xFF10B981),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.check_circle_outline_rounded, size: 13),
+                            label: const Text('Approve Healing ✓'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF10B981),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 30),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                              textStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+
+                      // View AI Scan Detail / Heatmap
+                      OutlinedButton.icon(
+                        onPressed: () => _openScanDetailModal(item),
+                        icon: const Icon(Icons.visibility_outlined, size: 13),
+                        label: const Text('Review Scan'),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: AppColors.surface,
+                          foregroundColor: AppColors.textPrimary,
+                          side: const BorderSide(color: AppColors.border),
+                          minimumSize: const Size(0, 30),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
-                      textStyle: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+                    ],
+                  );
+                },
               ),
             ],
           ),

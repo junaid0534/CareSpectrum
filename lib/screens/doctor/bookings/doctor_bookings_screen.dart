@@ -414,8 +414,10 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
       );
     }
 
+    final bool isDesktop = MediaQuery.of(context).size.width >= 700;
+
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: EdgeInsets.fromLTRB(isDesktop ? 20 : 16, 8, isDesktop ? 20 : 16, 24),
       itemCount: list.length,
       separatorBuilder: (_, __) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -546,100 +548,201 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
 
               const SizedBox(height: 10),
 
-              // Actions Row (30px compact buttons)
-              Row(
-                children: [
-                  if (isUpcoming && isTeleconsult) ...[
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => DoctorVideoConsultationScreen(
-                                patientName: b['name'],
-                                patientAgeGender: b['ageGender'],
-                                clinicalNote: b['case'],
-                                tokenNumber: b['token'],
-                                initials: b['initials'],
+              // Actions Row (Responsive: Right-aligned on laptop, Full-touch on mobile)
+              Builder(
+                builder: (context) {
+                  final bool isDesktopMode = MediaQuery.of(context).size.width >= 700;
+
+                  if (isDesktopMode) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        // Details / Chart Button
+                        OutlinedButton(
+                          onPressed: () => _showPatientBriefSheet(b),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: AppColors.surface,
+                            foregroundColor: AppColors.textSecondary,
+                            side: const BorderSide(color: AppColors.border),
+                            minimumSize: const Size(90, 32),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          child: const Text('Details'),
+                        ),
+                        if (isUpcoming) ...[
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            onPressed: () {
+                              setState(() {
+                                b['status'] = 'Completed';
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('${b['name']} marked as Completed.'),
+                                  behavior: SnackBarBehavior.floating,
+                                  backgroundColor: AppColors.primary,
+                                ),
+                              );
+                            },
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: AppColors.surface,
+                              foregroundColor: AppColors.primary,
+                              side: const BorderSide(color: AppColors.border),
+                              minimumSize: const Size(100, 32),
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          );
-                        },
-                        icon: const Icon(Icons.videocam_rounded, size: 13),
-                        label: const Text('Start Call'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF10B981),
-                          foregroundColor: Colors.white,
+                            child: const Text('Mark Done ✓'),
+                          ),
+                        ],
+                        if (isUpcoming && isTeleconsult) ...[
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => DoctorVideoConsultationScreen(
+                                    patientName: b['name'],
+                                    patientAgeGender: b['ageGender'],
+                                    clinicalNote: b['case'],
+                                    tokenNumber: b['token'],
+                                    initials: b['initials'],
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.videocam_rounded, size: 14),
+                            label: const Text('Start Call'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF10B981),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(120, 32),
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                              textStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    );
+                  }
+
+                  // Mobile View (Unchanged Original Full-Touch Width)
+                  return Row(
+                    children: [
+                      if (isUpcoming && isTeleconsult) ...[
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => DoctorVideoConsultationScreen(
+                                    patientName: b['name'],
+                                    patientAgeGender: b['ageGender'],
+                                    clinicalNote: b['case'],
+                                    tokenNumber: b['token'],
+                                    initials: b['initials'],
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.videocam_rounded, size: 13),
+                            label: const Text('Start Call'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF10B981),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 30),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                              textStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+
+                      if (isUpcoming) ...[
+                        OutlinedButton(
+                          onPressed: () {
+                            setState(() {
+                              b['status'] = 'Completed';
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('${b['name']} marked as Completed.'),
+                                behavior: SnackBarBehavior.floating,
+                                backgroundColor: AppColors.primary,
+                              ),
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: AppColors.surface,
+                            foregroundColor: AppColors.primary,
+                            side: const BorderSide(color: AppColors.border),
+                            minimumSize: const Size(0, 30),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          child: const Text('Mark Done ✓'),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+
+                      // Details / Chart Button
+                      OutlinedButton(
+                        onPressed: () => _showPatientBriefSheet(b),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: AppColors.surface,
+                          foregroundColor: AppColors.textSecondary,
+                          side: const BorderSide(color: AppColors.border),
                           minimumSize: const Size(0, 30),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          elevation: 0,
                           textStyle: const TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
+                        child: const Text('Details'),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-
-                  if (isUpcoming) ...[
-                    OutlinedButton(
-                      onPressed: () {
-                        setState(() {
-                          b['status'] = 'Completed';
-                        });
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('${b['name']} marked as Completed.'),
-                            behavior: SnackBarBehavior.floating,
-                            backgroundColor: AppColors.primary,
-                          ),
-                        );
-                      },
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: AppColors.surface,
-                        foregroundColor: AppColors.primary,
-                        side: const BorderSide(color: AppColors.border),
-                        minimumSize: const Size(0, 30),
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        textStyle: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      child: const Text('Mark Done ✓'),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-
-                  // Details / Chart Button
-                  OutlinedButton(
-                    onPressed: () => _showPatientBriefSheet(b),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: AppColors.surface,
-                      foregroundColor: AppColors.textSecondary,
-                      side: const BorderSide(color: AppColors.border),
-                      minimumSize: const Size(0, 30),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      textStyle: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    child: const Text('Details'),
-                  ),
-                ],
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -656,96 +759,101 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.all(18),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 32,
-                  height: 3,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Container(
+              padding: const EdgeInsets.all(18),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
               ),
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    b['name'],
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                  Center(
+                    child: Container(
+                      width: 32,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: AppColors.border,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
                   ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        b['name'],
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                      ),
+                      Text(
+                        b['token'],
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
                   Text(
-                    b['token'],
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary),
+                    '${b['ageGender']} • ${b['case']}',
+                    style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 14),
+                  const Divider(height: 1, color: AppColors.border),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Clinical History & Notes',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: const Text(
+                      'Patient undergoing routine post-surgical follow-up. No fever reported. Wound AI scanner indicates normal granulation with low SSI risk.',
+                      style: TextStyle(fontSize: 11, height: 1.4, color: AppColors.textSecondary),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 40,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DoctorPatientChartScreen(
+                              patientName: b['name'] ?? 'Patient',
+                              patientAgeGender: b['ageGender'] ?? '25 Y • Male',
+                              mrn: b['token'] != null ? '#CS-0${b['token'].replaceAll('#', '')}9' : '#CS-89241',
+                              diagnosis: b['case'] ?? 'Clinical Review',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.folder_shared_outlined, size: 16),
+                      label: const Text('Open Full Clinical Chart'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        elevation: 0,
+                        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                '${b['ageGender']} • ${b['case']}',
-                style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 14),
-              const Divider(height: 1, color: AppColors.border),
-              const SizedBox(height: 12),
-              const Text(
-                'Clinical History & Notes',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-              ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: const Text(
-                  'Patient undergoing routine post-surgical follow-up. No fever reported. Wound AI scanner indicates normal granulation with low SSI risk.',
-                  style: TextStyle(fontSize: 11, height: 1.4, color: AppColors.textSecondary),
-                ),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                height: 40,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => DoctorPatientChartScreen(
-                          patientName: b['name'] ?? 'Patient',
-                          patientAgeGender: b['ageGender'] ?? '25 Y • Male',
-                          mrn: b['token'] != null ? '#CS-0${b['token'].replaceAll('#', '')}9' : '#CS-89241',
-                          diagnosis: b['case'] ?? 'Clinical Review',
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.folder_shared_outlined, size: 16),
-                  label: const Text('Open Full Clinical Chart'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    elevation: 0,
-                    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         );
       },

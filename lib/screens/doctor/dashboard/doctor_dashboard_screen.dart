@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
 import '../triage/doctor_ai_triage_screen.dart';
-import '../../patient/notifications/notifications_screen.dart';
+import '../notifications/doctor_notifications_screen.dart';
 import '../consultation/doctor_video_consultation_screen.dart';
 import '../surgical/surgeon_ot_control_screen.dart';
 import '../schedule/doctor_schedule_screen.dart';
@@ -34,11 +34,16 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             // 1. Brand Header: Exactly like User Screen ("CareSpectrum")
             _buildBrandHeader(),
 
-            // 2. Scrollable Body
+            // 2. Scrollable Body (Fluid Full-Width for all Screen Sizes)
             Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                padding: EdgeInsets.fromLTRB(
+                  MediaQuery.of(context).size.width >= 700 ? 20 : 16,
+                  14,
+                  MediaQuery.of(context).size.width >= 700 ? 20 : 16,
+                  24,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -210,7 +215,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => const NotificationsScreen(),
+                  builder: (_) => const DoctorNotificationsScreen(),
                 ),
               );
             },
@@ -223,12 +228,28 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: AppColors.border),
               ),
-              child: const Center(
-                child: Icon(
-                  Icons.notifications_none_rounded,
-                  size: 18,
-                  color: AppColors.textPrimary,
-                ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const Icon(
+                    Icons.notifications_none_rounded,
+                    size: 18,
+                    color: AppColors.textPrimary,
+                  ),
+                  // Critical Unread Alerts Dot
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Container(
+                      width: 6.5,
+                      height: 6.5,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFEF4444),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -703,81 +724,161 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           const Divider(height: 1, color: AppColors.border),
           const SizedBox(height: 10),
 
-          // Action Buttons: Compact 32px height
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const DoctorVideoConsultationScreen(
-                          patientName: 'Junaid Tariq',
-                          patientAgeGender: '24 Y • Male',
-                          clinicalNote: 'Post-Cholecystectomy Review (Day 3)',
-                          tokenNumber: 'Token #03',
-                          initials: 'JT',
+          // Action Buttons (Responsive: Right-aligned on laptop, Full-touch on mobile)
+          Builder(
+            builder: (context) {
+              final bool isDesktop = MediaQuery.of(context).size.width >= 700;
+
+              if (isDesktop) {
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const DoctorPatientChartScreen(
+                              patientName: 'Junaid Tariq',
+                              patientAgeGender: '24 Y • Male',
+                              mrn: '#CS-89241',
+                              diagnosis: 'Post-Laparoscopic Cholecystectomy (Day 3)',
+                              bloodGroup: 'B Positive',
+                              allergyWarning: 'Penicillin (Severe Anaphylaxis Risk)',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.folder_shared_outlined, size: 13),
+                      label: const Text('Chart'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        side: const BorderSide(color: AppColors.primary),
+                        minimumSize: const Size(100, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.videocam_rounded, size: 14),
-                  label: const Text('Start Video Call'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF10B981),
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
                     ),
-                    elevation: 0,
-                    textStyle: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const DoctorPatientChartScreen(
-                          patientName: 'Junaid Tariq',
-                          patientAgeGender: '24 Y • Male',
-                          mrn: '#CS-89241',
-                          diagnosis: 'Post-Laparoscopic Cholecystectomy (Day 3)',
-                          bloodGroup: 'B Positive',
-                          allergyWarning: 'Penicillin (Severe Anaphylaxis Risk)',
+                    const SizedBox(width: 8),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const DoctorVideoConsultationScreen(
+                              patientName: 'Junaid Tariq',
+                              patientAgeGender: '24 Y • Male',
+                              clinicalNote: 'Post-Cholecystectomy Review (Day 3)',
+                              tokenNumber: 'Token #03',
+                              initials: 'JT',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.videocam_rounded, size: 14),
+                      label: const Text('Start Video Call'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(150, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        elevation: 0,
+                        textStyle: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.folder_shared_outlined, size: 13),
-                  label: const Text('Chart'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    side: const BorderSide(color: AppColors.primary),
-                    minimumSize: const Size(0, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                  ],
+                );
+              }
+
+              // Mobile View (Unchanged Original Full-Touch Width)
+              return Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const DoctorVideoConsultationScreen(
+                              patientName: 'Junaid Tariq',
+                              patientAgeGender: '24 Y • Male',
+                              clinicalNote: 'Post-Cholecystectomy Review (Day 3)',
+                              tokenNumber: 'Token #03',
+                              initials: 'JT',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.videocam_rounded, size: 14),
+                      label: const Text('Start Video Call'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        elevation: 0,
+                        textStyle: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const DoctorPatientChartScreen(
+                              patientName: 'Junaid Tariq',
+                              patientAgeGender: '24 Y • Male',
+                              mrn: '#CS-89241',
+                              diagnosis: 'Post-Laparoscopic Cholecystectomy (Day 3)',
+                              bloodGroup: 'B Positive',
+                              allergyWarning: 'Penicillin (Severe Anaphylaxis Risk)',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.folder_shared_outlined, size: 13),
+                      label: const Text('Chart'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        side: const BorderSide(color: AppColors.primary),
+                        minimumSize: const Size(0, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
