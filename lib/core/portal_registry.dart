@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'supabase_service.dart';
 
 class PortalRegistry extends ChangeNotifier {
   PortalRegistry._();
@@ -239,8 +240,10 @@ class PortalRegistry extends ChangeNotifier {
     required String adminEmail,
     required String adminPassword,
   }) {
+    final code = 'HOSP-0${hospitals.length + 1}';
+    final regNo = 'REG-2026-${1000 + hospitals.length}';
     hospitals.insert(0, {
-      'id': 'HOSP-0${hospitals.length + 1}',
+      'id': code,
       'name': hospitalName.trim(),
       'city': city.trim(),
       'doctors': 1,
@@ -250,14 +253,37 @@ class PortalRegistry extends ChangeNotifier {
       'sponsoredBy': sponsoredByDoctor,
       'adminEmail': adminEmail.trim().toLowerCase(),
       'adminPassword': adminPassword,
-      'regNo': 'REG-2026-${1000 + hospitals.length}',
+      'regNo': regNo,
     });
     notifyListeners();
+
+    if (SupabaseService.instance.isReady) {
+      SupabaseService.instance
+          .submitHospitalPartnership(
+            code: code,
+            name: hospitalName,
+            city: city,
+            otCount: int.tryParse(otCount.trim()) ?? 2,
+            sponsoredByName: sponsoredByDoctor,
+            adminEmail: adminEmail,
+            regNo: regNo,
+          )
+          .catchError((e) => debugPrint('Supabase hospital insert error: $e'));
+    }
   }
 
   void setHospitalStatus(Map<String, dynamic> hospital, String status) {
     hospital['status'] = status;
     notifyListeners();
+
+    if (SupabaseService.instance.isReady) {
+      SupabaseService.instance
+          .updateHospitalStatus(
+            adminEmail: hospital['adminEmail'] as String,
+            status: status,
+          )
+          .catchError((e) => debugPrint('Supabase hospital status error: $e'));
+    }
   }
 
   void removeHospital(Map<String, dynamic> hospital) {
@@ -269,6 +295,16 @@ class PortalRegistry extends ChangeNotifier {
     doc['status'] = 'Verified';
     doc['active'] = true;
     notifyListeners();
+
+    if (SupabaseService.instance.isReady) {
+      SupabaseService.instance
+          .updateDoctorStatus(
+            pmdcNumber: doc['pmdc'] as String,
+            status: 'Verified',
+            isActive: true,
+          )
+          .catchError((e) => debugPrint('Supabase doctor approve error: $e'));
+    }
   }
 
   void rejectDoctor(Map<String, dynamic> doc) {
@@ -279,6 +315,16 @@ class PortalRegistry extends ChangeNotifier {
   void toggleDoctorActive(Map<String, dynamic> doc, bool active) {
     doc['active'] = active;
     notifyListeners();
+
+    if (SupabaseService.instance.isReady) {
+      SupabaseService.instance
+          .updateDoctorStatus(
+            pmdcNumber: doc['pmdc'] as String,
+            status: doc['status'] as String,
+            isActive: active,
+          )
+          .catchError((e) => debugPrint('Supabase doctor toggle error: $e'));
+    }
   }
 
   /// Checks whether an entered email belongs to a doctor-created hospital admin login.

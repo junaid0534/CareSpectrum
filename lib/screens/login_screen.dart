@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/app_colors.dart';
 import '../core/portal_registry.dart';
+import '../core/supabase_service.dart';
 import 'signup_screen.dart';
 import 'forgot_password_screen.dart';
 import 'patient/patient_shell.dart';
@@ -77,7 +79,7 @@ class _LoginScreenState extends State<LoginScreen>
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
     final email = _emailController.text.trim().toLowerCase();
@@ -85,86 +87,174 @@ class _LoginScreenState extends State<LoginScreen>
 
     setState(() => _isLoading = true);
 
-    // Mock Login delay for smooth user experience
-    Future.delayed(const Duration(milliseconds: 700), () {
+    if (email == 'admin') {
+      await Future.delayed(const Duration(milliseconds: 500));
       if (!mounted) return;
       setState(() => _isLoading = false);
 
-      if (email == 'admin') {
-        if (password == 'admin123') {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => const AdminShell(),
-            ),
-          );
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Invalid admin password'),
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: AppColors.error,
-            ),
-          );
-        }
-        return;
-      }
-
-      // Check doctor-created Hospital Admin accounts (locked until SuperAdmin approves)
-      final hospital = PortalRegistry.instance.findHospitalByEmail(email);
-      if (hospital != null) {
-        if (hospital['adminPassword'] != password) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Invalid hospital admin password'),
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: AppColors.error,
-            ),
-          );
-          return;
-        }
-        final status = hospital['status'] as String;
-        if (status == 'Pending') {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Login locked: awaiting SuperAdmin approval.'),
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: AppColors.warning,
-            ),
-          );
-          return;
-        }
-        if (status == 'Suspended') {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Hospital login suspended by SuperAdmin.'),
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: AppColors.error,
-            ),
-          );
-          return;
-        }
+      if (password == 'admin123') {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => HospitalAdminShell(hospital: hospital),
-          ),
-        );
-        return;
-      }
-
-      if (_selectedRole == 'Doctor') {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => const DoctorShell(),
-          ),
+          MaterialPageRoute(builder: (_) => const AdminShell()),
         );
       } else {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => const PatientShell(),
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Invalid admin password'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.error,
           ),
         );
       }
-    });
+      return;
+    }
+
+    // Use Supabase Auth when configured for non-demo accounts
+    if (SupabaseService.instance.isReady &&
+        email != 'patient@carespectrum.com' &&
+        email != 'dr.salman@carespectrum.com') {
+      try {
+        final profile = await SupabaseService.instance.signInAndFetchProfile(
+          email: email,
+          password: password,
+        );
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+
+        final role = (profile?['role'] as String?) ??
+            (_selectedRole == 'Doctor' ? 'doctor' : 'patient');
+
+        if (role == 'superadmin') {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const AdminShell()),
+          );
+          return;
+        }
+        if (role == 'hospital_admin') {
+          final hospital = PortalRegistry.instance.findHospitalByEmail(email);
+          if (hospital == null || hospital['status'] == 'Pending') {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Login locked: awaiting SuperAdmin approval.'),
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: AppColors.warning,
+              ),
+            );
+            return;
+          }
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => HospitalAdminShell(hospital: hospital),
+            ),
+          );
+          return;
+        }
+        if (role == 'doctor') {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const DoctorShell()),
+          );
+          return;
+        }
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const PatientShell()),
+        );
+        return;
+      } on AuthException catch (e) {
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        final unconfirmed = e.message.toLowerCase().contains('not confirmed');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: unconfirmed ? AppColors.warning : AppColors.error,
+            action: unconfirmed
+                ? SnackBarAction(
+                    label: 'Resend',
+                    textColor: Colors.white,
+                    onPressed: () {
+                      SupabaseService.instance
+                          .resendConfirmationEmail(email)
+                          .catchError((_) {});
+                    },
+                  )
+                : null,
+          ),
+        );
+        return;
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Login failed: $e'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
+    }
+
+    // Local demo fallback / doctor-created Hospital Admin accounts
+    await Future.delayed(const Duration(milliseconds: 700));
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    // Check doctor-created Hospital Admin accounts (locked until SuperAdmin approves)
+    final hospital = PortalRegistry.instance.findHospitalByEmail(email);
+    if (hospital != null) {
+      if (hospital['adminPassword'] != password) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Invalid hospital admin password'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
+      final status = hospital['status'] as String;
+      if (status == 'Pending') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Login locked: awaiting SuperAdmin approval.'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.warning,
+          ),
+        );
+        return;
+      }
+      if (status == 'Suspended') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Hospital login suspended by SuperAdmin.'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => HospitalAdminShell(hospital: hospital),
+        ),
+      );
+      return;
+    }
+
+    if (_selectedRole == 'Doctor') {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => const DoctorShell(),
+        ),
+      );
+    } else {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => const PatientShell(),
+        ),
+      );
+    }
   }
 
   @override

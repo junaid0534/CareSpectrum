@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.carespectrum.carespectrum"
-    compileSdk = 34
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
