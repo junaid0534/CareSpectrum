@@ -5,6 +5,57 @@ class PortalRegistry extends ChangeNotifier {
   PortalRegistry._();
   static final PortalRegistry instance = PortalRegistry._();
 
+  bool isSyncingDoctors = false;
+  String? lastDoctorSyncError;
+  Map<String, dynamic>? currentDoctor;
+
+  Map<String, dynamic> get activeDoctor =>
+      currentDoctor ??
+      doctors.firstWhere(
+        (d) => (d['email'] as String?)?.toLowerCase() == 'dr.salman@carespectrum.com',
+        orElse: () => doctors.first,
+      );
+
+  void setActiveDoctor(Map<String, dynamic> doc) {
+    currentDoctor = doc;
+    notifyListeners();
+  }
+
+  Future<void> loadCurrentDoctorProfile({String? email}) async {
+    if (!SupabaseService.instance.isReady) return;
+    try {
+      final remote =
+          await SupabaseService.instance.fetchDoctorVerification(email: email);
+      if (remote != null) {
+        final hydrated = upsertDoctorFromSupabase(remote);
+        currentDoctor = hydrated;
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('Supabase load active doctor error: $e');
+    }
+  }
+
+  Future<void> toggleActiveDoctorOnline(bool isOnline) async {
+    final doc = activeDoctor;
+    doc['active'] = isOnline;
+    notifyListeners();
+
+    if (SupabaseService.instance.isReady &&
+        (doc['email'] as String?)?.toLowerCase() !=
+            'dr.salman@carespectrum.com') {
+      try {
+        await SupabaseService.instance.updateDoctorStatus(
+          pmdcNumber: doc['pmdc'] as String,
+          status: (doc['status'] as String?) ?? 'Verified',
+          isActive: isOnline,
+        );
+      } catch (e) {
+        debugPrint('Supabase online toggle error: $e');
+      }
+    }
+  }
+
   final List<Map<String, dynamic>> hospitals = [
     {
       'id': 'HOSP-01',
@@ -163,6 +214,7 @@ class PortalRegistry extends ChangeNotifier {
     },
     {
       'name': 'Dr. Salman Haider',
+      'email': 'dr.salman@carespectrum.com',
       'specialty': 'Consultant Surgeon',
       'qualification': 'MBBS, FCPS, FACS',
       'experience': '14 Years',
@@ -291,25 +343,63 @@ class PortalRegistry extends ChangeNotifier {
     notifyListeners();
   }
 
-  void approveDoctor(Map<String, dynamic> doc) {
+  Future<bool> approveDoctor(Map<String, dynamic> doc) async {
     doc['status'] = 'Verified';
     doc['active'] = true;
     notifyListeners();
 
     if (SupabaseService.instance.isReady) {
-      SupabaseService.instance
-          .updateDoctorStatus(
-            pmdcNumber: doc['pmdc'] as String,
-            status: 'Verified',
-            isActive: true,
-          )
-          .catchError((e) => debugPrint('Supabase doctor approve error: $e'));
+      try {
+        await SupabaseService.instance.updateDoctorStatus(
+          pmdcNumber: doc['pmdc'] as String,
+          status: 'Verified',
+          isActive: true,
+        );
+        return true;
+      } catch (e) {
+        debugPrint('Supabase doctor approve error: $e');
+        return false;
+      }
     }
+    return true;
   }
 
-  void rejectDoctor(Map<String, dynamic> doc) {
+  Future<bool> rejectDoctor(Map<String, dynamic> doc) async {
     doctors.remove(doc);
     notifyListeners();
+
+    if (SupabaseService.instance.isReady) {
+      try {
+        await SupabaseService.instance.deleteDoctorByPmdc(
+          doc['pmdc'] as String,
+        );
+        return true;
+      } catch (e) {
+        debugPrint('Supabase doctor reject error: $e');
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<void> syncDoctorsFromSupabase() async {
+    if (!SupabaseService.instance.isReady || isSyncingDoctors) return;
+    isSyncingDoctors = true;
+    lastDoctorSyncError = null;
+    notifyListeners();
+
+    try {
+      final rows = await SupabaseService.instance.fetchAllDoctorsWithDocs();
+      for (final row in rows) {
+        upsertDoctorFromSupabase(row);
+      }
+    } catch (e) {
+      lastDoctorSyncError = e.toString();
+      debugPrint('Supabase fetch doctors error: $e');
+    } finally {
+      isSyncingDoctors = false;
+      notifyListeners();
+    }
   }
 
   void toggleDoctorActive(Map<String, dynamic> doc, bool active) {
@@ -324,6 +414,176 @@ class PortalRegistry extends ChangeNotifier {
             isActive: active,
           )
           .catchError((e) => debugPrint('Supabase doctor toggle error: $e'));
+    }
+  }
+
+  /// Checks whether an entered email belongs to a doctor in the registry.
+  Map<String, dynamic>? findDoctorByEmail(String email) {
+    final normalized = email.trim().toLowerCase();
+    for (final d in doctors) {
+      final docEmail = (d['email'] as String?)?.toLowerCase();
+      if (docEmail != null && docEmail == normalized) {
+        return d;
+      }
+    }
+    return null;
+  }
+
+  /// Hydrates local registry with a doctor + single-row document record from Supabase.
+  Map<String, dynamic> upsertDoctorFromSupabase(Map<String, dynamic> remote) {
+    final email = (remote['email'] as String? ?? '').trim().toLowerCase();
+    final pmdc = (remote['pmdc_number'] as String? ?? '').trim();
+    final expYears = remote['experience_years'] ?? 5;
+    final fee = remote['consultation_fee_pkr'] ?? 3000;
+
+    final rawDocs = remote['doctor_documents'];
+    Map<String, dynamic>? docRow;
+    if (rawDocs is Map<String, dynamic>) {
+      docRow = rawDocs;
+    } else if (rawDocs is List && rawDocs.isNotEmpty && rawDocs.first is Map) {
+      docRow = Map<String, dynamic>.from(rawDocs.first as Map);
+    }
+
+    final List<Map<String, dynamic>> formattedDocs = [];
+    if (docRow != null) {
+      if (docRow['pmdc_license_file'] != null) {
+        formattedDocs.add({
+          'title': 'PMDC / PMC License',
+          'file': docRow['pmdc_license_file'].toString(),
+          'ref': pmdc,
+          'detail': 'PMDC Registration Certificate',
+          if (docRow['pmdc_license_path'] != null)
+            'storage_path': docRow['pmdc_license_path'].toString(),
+        });
+      }
+      if (docRow['degree_certificate_file'] != null) {
+        formattedDocs.add({
+          'title': 'Degree / FCPS Certificate',
+          'file': docRow['degree_certificate_file'].toString(),
+          'ref': pmdc,
+          'detail': 'Medical Degree / Fellowship',
+          if (docRow['degree_certificate_path'] != null)
+            'storage_path': docRow['degree_certificate_path'].toString(),
+        });
+      }
+      if (docRow['cnic_document_file'] != null) {
+        formattedDocs.add({
+          'title': 'CNIC (Front & Back)',
+          'file': docRow['cnic_document_file'].toString(),
+          'ref': pmdc,
+          'detail': 'National Identity Scan',
+          if (docRow['cnic_document_path'] != null)
+            'storage_path': docRow['cnic_document_path'].toString(),
+        });
+      }
+    }
+
+    final existing = findDoctorByEmail(email);
+    if (existing != null) {
+      existing['name'] = (remote['full_name'] as String?) ?? existing['name'];
+      existing['specialty'] =
+          (remote['specialty'] as String?) ?? existing['specialty'];
+      existing['qualification'] =
+          (remote['qualification'] as String?) ?? existing['qualification'];
+      existing['experience'] = '$expYears Years';
+      if (pmdc.isNotEmpty) existing['pmdc'] = pmdc;
+      existing['hospital'] =
+          (remote['primary_hospital_name'] as String?) ?? existing['hospital'];
+      existing['fee'] = 'Rs $fee';
+      existing['status'] = (remote['status'] as String?) ?? existing['status'];
+      existing['active'] = remote['is_active'] == true;
+      if (formattedDocs.isNotEmpty) existing['documents'] = formattedDocs;
+      notifyListeners();
+      return existing;
+    }
+
+    final created = <String, dynamic>{
+      'name': (remote['full_name'] as String?) ?? 'Doctor',
+      'email': email,
+      'specialty': (remote['specialty'] as String?) ?? 'General Surgery',
+      'qualification': (remote['qualification'] as String?) ?? 'MBBS, FCPS',
+      'experience': '$expYears Years',
+      'pmdc': pmdc.isNotEmpty ? pmdc : '—',
+      'licenseIssued': 'Submitted',
+      'licenseExpiry': 'Under Review',
+      'hospital': (remote['primary_hospital_name'] as String?) ?? '—',
+      'fee': 'Rs $fee',
+      'status': (remote['status'] as String?) ?? 'Pending',
+      'active': remote['is_active'] == true,
+      'documents': formattedDocs,
+    };
+    doctors.insert(0, created);
+    notifyListeners();
+    return created;
+  }
+
+  void submitDoctorVerification({
+    required String fullName,
+    required String email,
+    required String specialty,
+    required String qualification,
+    required int experienceYears,
+    required String pmdcNumber,
+    required String primaryHospitalName,
+    required int consultationFeePkr,
+    required List<Map<String, String>> documents,
+  }) {
+    final normalizedEmail = email.trim().toLowerCase();
+    final formattedDocs = documents
+        .map((d) => {
+              'title': d['title'] ?? 'Document',
+              'file': d['file_name'] ?? 'document.pdf',
+              'ref': d['reference_number'] ?? pmdcNumber.trim(),
+              'detail': d['description'] ?? 'Uploaded by doctor',
+              if (d['storage_path'] != null) 'storage_path': d['storage_path']!,
+            })
+        .toList();
+
+    final existing = findDoctorByEmail(normalizedEmail);
+    if (existing != null) {
+      existing['name'] = fullName.trim();
+      existing['specialty'] = specialty.trim();
+      existing['qualification'] = qualification.trim();
+      existing['experience'] = '$experienceYears Years';
+      existing['pmdc'] = pmdcNumber.trim();
+      existing['hospital'] = primaryHospitalName.trim();
+      existing['fee'] = 'Rs $consultationFeePkr';
+      existing['status'] = 'Pending';
+      existing['active'] = false;
+      existing['documents'] = formattedDocs;
+    } else {
+      doctors.insert(0, {
+        'name': fullName.trim(),
+        'email': normalizedEmail,
+        'specialty': specialty.trim(),
+        'qualification': qualification.trim(),
+        'experience': '$experienceYears Years',
+        'pmdc': pmdcNumber.trim(),
+        'licenseIssued': 'Submitted Today',
+        'licenseExpiry': 'Pending Verification',
+        'hospital': primaryHospitalName.trim(),
+        'fee': 'Rs $consultationFeePkr',
+        'status': 'Pending',
+        'active': false,
+        'documents': formattedDocs,
+      });
+    }
+    notifyListeners();
+
+    if (SupabaseService.instance.isReady) {
+      SupabaseService.instance
+          .submitDoctorVerification(
+            fullName: fullName,
+            email: normalizedEmail,
+            specialty: specialty,
+            qualification: qualification,
+            experienceYears: experienceYears,
+            pmdcNumber: pmdcNumber,
+            primaryHospitalName: primaryHospitalName,
+            consultationFeePkr: consultationFeePkr,
+            documents: documents,
+          )
+          .catchError((e) => debugPrint('Supabase doctor submit error: $e'));
     }
   }
 

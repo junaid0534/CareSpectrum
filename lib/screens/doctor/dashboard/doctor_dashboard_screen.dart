@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/portal_registry.dart';
 import '../triage/doctor_ai_triage_screen.dart';
 import '../notifications/doctor_notifications_screen.dart';
 import '../consultation/doctor_video_consultation_screen.dart';
@@ -22,7 +23,13 @@ class DoctorDashboardScreen extends StatefulWidget {
 }
 
 class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
-  bool _isOnline = true;
+  final PortalRegistry _registry = PortalRegistry.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _registry.loadCurrentDoctorProfile();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -261,155 +268,208 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
 
   // ==========================================
-  // DOCTOR INFO CARD
+  // DOCTOR INFO CARD (Modern Clinical Profile Card)
   // ==========================================
   Widget _buildDoctorInfoCard() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Doctor Image with subtle border and elevation
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFDBEAFE), width: 1.5),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Image.network(
-                'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80',
-                width: 54,
-                height: 54,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: AppColors.primaryLight,
-                  child: const Icon(Icons.person, color: AppColors.primary),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
+    return ListenableBuilder(
+      listenable: _registry,
+      builder: (context, _) {
+        final doc = _registry.activeDoctor;
+        final name = (doc['name'] as String?) ?? 'Doctor';
+        final specialty = (doc['specialty'] as String?) ?? 'Specialist';
+        final qual = (doc['qualification'] as String?) ?? 'MBBS';
+        final hospital = (doc['hospital'] as String?) ?? 'CareSpectrum';
+        final pmdc = (doc['pmdc'] as String?) ?? 'Verified';
+        final fee = (doc['fee'] as String?) ?? 'Rs 3,000';
+        final isDemoDoctor =
+            (doc['email'] as String?)?.toLowerCase() ==
+                'dr.salman@carespectrum.com';
+        final trimmed = name.replaceFirst('Dr. ', '').trim();
+        final initial = trimmed.isEmpty ? 'D' : trimmed[0].toUpperCase();
 
-          // Doctor Credentials
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      'Dr. Salman Haider',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(width: 4),
-                    Icon(Icons.verified_rounded, size: 14, color: AppColors.primary),
-                  ],
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Consultant Laparoscopic Surgeon',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                SizedBox(height: 3),
-                Row(
-                  children: [
-                    Icon(Icons.star_rounded, size: 13, color: Color(0xFFF59E0B)),
-                    SizedBox(width: 2),
-                    Text(
-                      '4.9 (128)',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(width: 6),
-                    Text('•', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
-                    SizedBox(width: 6),
-                    Text(
-                      'Shifa International',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w400,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          // Online / Away Switch Pill
-          InkWell(
-            onTap: () {
-              setState(() => _isOnline = !_isOnline);
-            },
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: _isOnline ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: _isOnline ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA),
-                ),
+        return Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.025),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+            ],
+          ),
+          child: Column(
+            children: [
+              Row(
                 children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _isOnline ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-                    ),
+                  Stack(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFFE0F2FE), Color(0xFFBAE6FD)],
+                          ),
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: isDemoDoctor
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(15),
+                                child: Image.network(
+                                  'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80',
+                                  width: 52,
+                                  height: 52,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Center(
+                                    child: Text(
+                                      initial,
+                                      style: const TextStyle(
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.primaryDark,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : Center(
+                                child: Text(
+                                  initial,
+                                  style: const TextStyle(
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primaryDark,
+                                  ),
+                                ),
+                              ),
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(1.5),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.verified_rounded,
+                            size: 14,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    _isOnline ? 'Online' : 'Away',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: _isOnline ? const Color(0xFF047857) : const Color(0xFFDC2626),
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$specialty • $qual',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-            ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 11),
+                child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.local_hospital_outlined,
+                          size: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            hospital,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Text(
+                      pmdc,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      fee,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -457,7 +517,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             ),
             Expanded(
               child: _buildQuickActionItem(
-                icon: Icons.meeting_room_rounded,
+                icon: Icons.monitor_heart_outlined,
                 iconColor: const Color(0xFF0284C7),
                 bgColor: const Color(0xFFF0F9FF),
                 borderColor: const Color(0xFFBAE6FD),
@@ -477,7 +537,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             ),
             Expanded(
               child: _buildQuickActionItem(
-                icon: Icons.camera_enhance_rounded,
+                icon: Icons.document_scanner_outlined,
                 iconColor: const Color(0xFF10B981),
                 bgColor: const Color(0xFFECFDF5),
                 borderColor: const Color(0xFFA7F3D0),

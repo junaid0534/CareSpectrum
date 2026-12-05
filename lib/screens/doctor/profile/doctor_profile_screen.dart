@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/portal_registry.dart';
 import '../schedule/doctor_schedule_screen.dart';
 import '../hospital/doctor_hospital_partnership_screen.dart';
 import '../../patient/patient_shell.dart';
@@ -168,82 +169,135 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
       child: Row(
         children: [
           // Doctor Portrait with verified badge
-          Stack(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.network(
-                  'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80',
-                  width: 54,
-                  height: 54,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    width: 54,
-                    height: 54,
-                    color: AppColors.primaryLight,
-                    child: const Icon(Icons.person, color: AppColors.primary),
+          ListenableBuilder(
+            listenable: PortalRegistry.instance,
+            builder: (context, _) {
+              final doc = PortalRegistry.instance.activeDoctor;
+              final name = (doc['name'] as String?) ?? 'Doctor';
+              final isDemo = (doc['email'] as String?)?.toLowerCase() ==
+                  'dr.salman@carespectrum.com';
+              final trimmed = name.replaceFirst('Dr. ', '').trim();
+              final initial = trimmed.isEmpty ? 'D' : trimmed[0].toUpperCase();
+
+              return Stack(
+                children: [
+                  if (isDemo)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.network(
+                        'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80',
+                        width: 54,
+                        height: 54,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          width: 54,
+                          height: 54,
+                          color: AppColors.primaryLight,
+                          child: Center(
+                            child: Text(
+                              initial,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primaryDark,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Center(
+                        child: Text(
+                          initial,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(1.5),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.verified_rounded,
+                        size: 14,
+                        color: AppColors.primary,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              Positioned(
-                bottom: 0,
-                right: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(1.5),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.verified_rounded,
-                    size: 14,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           ),
           const SizedBox(width: 12),
 
           // Name, Title & PMC Badge
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Dr. Salman Haider',
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                const Text(
-                  'Consultant Laparoscopic Surgeon',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF0284C7),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: const Text(
-                    'PMC #48102-S • Verified Specialist',
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF047857),
+            child: ListenableBuilder(
+              listenable: PortalRegistry.instance,
+              builder: (context, _) {
+                final doc = PortalRegistry.instance.activeDoctor;
+                final name = (doc['name'] as String?) ?? 'Doctor';
+                final specialty = (doc['specialty'] as String?) ?? 'Specialist';
+                final qual = (doc['qualification'] as String?) ?? 'MBBS';
+                final pmdc = (doc['pmdc'] as String?) ?? 'Verified';
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                  ),
-                ),
-              ],
+                    const SizedBox(height: 2),
+                    Text(
+                      '$specialty • $qual',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF0284C7),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECFDF5),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        '$pmdc • Verified Specialist',
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF047857),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -255,23 +309,31 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
   // 3. CLINICAL METRICS STRIP (3 Clean Metrics: Appointments, Experience, Rating)
   // =========================================================================
   Widget _buildClinicalMetricsStrip() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildMetricColumn('480+', 'Appointments', const Color(0xFF0284C7)),
-          Container(width: 1, height: 26, color: AppColors.border),
-          _buildMetricColumn('14 Yrs', 'Experience', const Color(0xFF10B981)),
-          Container(width: 1, height: 26, color: AppColors.border),
-          _buildMetricColumn('4.9 ★', 'Rating', const Color(0xFFF59E0B)),
-        ],
-      ),
+    return ListenableBuilder(
+      listenable: PortalRegistry.instance,
+      builder: (context, _) {
+        final doc = PortalRegistry.instance.activeDoctor;
+        final exp = (doc['experience'] as String?) ?? '5 Years';
+        final fee = (doc['fee'] as String?) ?? 'Rs 3,000';
+        return Container(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildMetricColumn(fee, 'OPD Fee', const Color(0xFF0284C7)),
+              Container(width: 1, height: 26, color: AppColors.border),
+              _buildMetricColumn(exp, 'Experience', const Color(0xFF10B981)),
+              Container(width: 1, height: 26, color: AppColors.border),
+              _buildMetricColumn('4.9 ★', 'Rating', const Color(0xFFF59E0B)),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -326,8 +388,10 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           ),
           const SizedBox(height: 8),
           _buildHospitalRow(
-            hospital: 'Shifa International Hospital',
-            role: 'Head of Surgery • Mon–Sat 9AM–1PM',
+            hospital: (PortalRegistry.instance.activeDoctor['hospital']
+                    as String?) ??
+                'Primary Hospital',
+            role: 'Primary Consultant',
             badge: 'Primary',
             badgeColor: AppColors.primary,
           ),
@@ -590,7 +654,13 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const DoctorHospitalPartnershipScreen()),
+                MaterialPageRoute(
+                  builder: (_) => DoctorHospitalPartnershipScreen(
+                    doctorName: (PortalRegistry.instance.activeDoctor['name']
+                            as String?) ??
+                        'Dr. Salman Haider',
+                  ),
+                ),
               );
             },
           ),
@@ -695,9 +765,9 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Log Out', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-        content: const Text(
-          'Are you sure you want to log out from Dr. Salman Haider\'s clinical session?',
-          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+        content: Text(
+          'Are you sure you want to log out from ${(PortalRegistry.instance.activeDoctor['name'] as String?) ?? 'Doctor'}\'s clinical session?',
+          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(

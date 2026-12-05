@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../../core/portal_registry.dart';
 import 'dashboard/doctor_dashboard_screen.dart';
 import 'bookings/doctor_bookings_screen.dart';
 import 'surgical/surgeon_ot_control_screen.dart';
@@ -32,6 +33,7 @@ class _DoctorShellState extends State<DoctorShell> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    PortalRegistry.instance.loadCurrentDoctorProfile();
   }
 
   void _onTabTapped(int index) {
@@ -128,8 +130,8 @@ class _DoctorShellState extends State<DoctorShell> {
                       ),
                       _buildNavItem(
                         index: 2,
-                        icon: Icons.meeting_room_outlined,
-                        activeIcon: Icons.meeting_room_rounded,
+                        icon: Icons.monitor_heart_outlined,
+                        activeIcon: Icons.monitor_heart_rounded,
                         label: 'Live OT',
                         badge: Container(
                           width: 6,
@@ -142,8 +144,8 @@ class _DoctorShellState extends State<DoctorShell> {
                       ),
                       _buildNavItem(
                         index: 3,
-                        icon: Icons.camera_enhance_outlined,
-                        activeIcon: Icons.camera_enhance_rounded,
+                        icon: Icons.document_scanner_outlined,
+                        activeIcon: Icons.document_scanner_rounded,
                         label: 'AI Triage',
                         badge: Container(
                           width: 6,
@@ -371,16 +373,16 @@ class _DoctorShellState extends State<DoctorShell> {
                   ),
                   _buildSidebarItem(
                     index: 2,
-                    icon: Icons.meeting_room_outlined,
-                    activeIcon: Icons.meeting_room_rounded,
+                    icon: Icons.monitor_heart_outlined,
+                    activeIcon: Icons.monitor_heart_rounded,
                     label: 'Live OT Telemetry',
                     badgeText: 'LIVE',
                     badgeColor: const Color(0xFFEF4444),
                   ),
                   _buildSidebarItem(
                     index: 3,
-                    icon: Icons.camera_enhance_outlined,
-                    activeIcon: Icons.camera_enhance_rounded,
+                    icon: Icons.document_scanner_outlined,
+                    activeIcon: Icons.document_scanner_rounded,
                     label: 'AI Wound Triage',
                     badgeText: '3',
                     badgeColor: const Color(0xFF10B981),
@@ -638,56 +640,84 @@ class _DoctorShellState extends State<DoctorShell> {
                 ],
               ),
             ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      width: 1.8,
-                    ),
-                  ),
-                  child: const CircleAvatar(
-                    radius: 23,
-                    backgroundColor: Color(0xFFE0F2FE),
-                    backgroundImage: NetworkImage(
-                      'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Dr. Salman Haider',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                          letterSpacing: -0.1,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Consultant Surgeon',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w400,
+            child: ListenableBuilder(
+              listenable: PortalRegistry.instance,
+              builder: (context, _) {
+                final doc = PortalRegistry.instance.activeDoctor;
+                final docName = (doc['name'] as String?) ?? 'Doctor';
+                final docSpec = (doc['specialty'] as String?) ?? 'Specialist';
+                final isDemo = (doc['email'] as String?)?.toLowerCase() ==
+                    'dr.salman@carespectrum.com';
+                final trimmed = docName.replaceFirst('Dr. ', '').trim();
+                final initial =
+                    trimmed.isEmpty ? 'D' : trimmed[0].toUpperCase();
+
+                return Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
                           color: Colors.white.withValues(alpha: 0.85),
+                          width: 1.8,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ],
+                      child: isDemo
+                          ? const CircleAvatar(
+                              radius: 23,
+                              backgroundColor: Color(0xFFE0F2FE),
+                              backgroundImage: NetworkImage(
+                                'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80',
+                              ),
+                            )
+                          : CircleAvatar(
+                              radius: 23,
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.2),
+                              child: Text(
+                                initial,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            docName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                              letterSpacing: -0.1,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            docSpec,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w400,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
 
@@ -717,8 +747,8 @@ class _DoctorShellState extends State<DoctorShell> {
                   },
                 ),
                 _buildDoctorDrawerTile(
-                  icon: Icons.meeting_room_outlined,
-                  activeIcon: Icons.meeting_room_rounded,
+                  icon: Icons.monitor_heart_outlined,
+                  activeIcon: Icons.monitor_heart_rounded,
                   title: 'Live OT',
                   isSelected: _currentIndex == 2,
                   onTap: () {
@@ -727,8 +757,8 @@ class _DoctorShellState extends State<DoctorShell> {
                   },
                 ),
                 _buildDoctorDrawerTile(
-                  icon: Icons.camera_enhance_outlined,
-                  activeIcon: Icons.camera_enhance_rounded,
+                  icon: Icons.document_scanner_outlined,
+                  activeIcon: Icons.document_scanner_rounded,
                   title: 'AI Triage',
                   isSelected: _currentIndex == 3,
                   onTap: () {
@@ -808,7 +838,12 @@ class _DoctorShellState extends State<DoctorShell> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const DoctorHospitalPartnershipScreen(),
+                        builder: (_) => DoctorHospitalPartnershipScreen(
+                          doctorName:
+                              (PortalRegistry.instance.activeDoctor['name']
+                                      as String?) ??
+                                  'Dr. Salman Haider',
+                        ),
                       ),
                     );
                   },

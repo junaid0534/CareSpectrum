@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_colors.dart';
 import '../../core/portal_registry.dart';
+import '../../core/supabase_service.dart';
 
 class AdminDoctorsScreen extends StatefulWidget {
   const AdminDoctorsScreen({super.key});
@@ -13,6 +15,45 @@ class _AdminDoctorsScreenState extends State<AdminDoctorsScreen> {
   final PortalRegistry _registry = PortalRegistry.instance;
   String _selectedTab = 'Pending';
   String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _registry.syncDoctorsFromSupabase();
+    });
+  }
+
+  Future<void> _handleApprove(Map<String, dynamic> doc) async {
+    final ok = await _registry.approveDoctor(doc);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? '${doc['name']} verified & saved.'
+              : '${doc['name']} updated locally (Supabase superadmin auth required to persist).',
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: ok ? AppColors.secondary : AppColors.warning,
+      ),
+    );
+  }
+
+  Future<void> _handleReject(Map<String, dynamic> doc) async {
+    final ok = await _registry.rejectDoctor(doc);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? '${doc['name']} rejected.'
+              : '${doc['name']} removed locally (Supabase permission check failed).',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +78,8 @@ class _AdminDoctorsScreenState extends State<AdminDoctorsScreen> {
             child: Column(
               children: [
                 _buildHeader(doctors),
+                if (_registry.isSyncingDoctors)
+                  const LinearProgressIndicator(minHeight: 2),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: Column(
@@ -108,7 +151,22 @@ class _AdminDoctorsScreenState extends State<AdminDoctorsScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const SizedBox(width: 48),
+          Container(
+            width: 48,
+            alignment: Alignment.centerLeft,
+            child: InkWell(
+              onTap: _registry.syncDoctorsFromSupabase,
+              borderRadius: BorderRadius.circular(8),
+              child: const Padding(
+                padding: EdgeInsets.all(6),
+                child: Icon(
+                  Icons.refresh_rounded,
+                  size: 18,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ),
           const Text(
             'Doctors Network',
             style: TextStyle(
@@ -294,15 +352,7 @@ class _AdminDoctorsScreenState extends State<AdminDoctorsScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () {
-                      _registry.rejectDoctor(doc);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('${doc['name']} rejected.'),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
+                    onPressed: () => _handleReject(doc),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.error,
                       side: const BorderSide(color: Color(0xFFFCA5A5)),
@@ -316,16 +366,7 @@ class _AdminDoctorsScreenState extends State<AdminDoctorsScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: () {
-                      _registry.approveDoctor(doc);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('${doc['name']} verified.'),
-                          behavior: SnackBarBehavior.floating,
-                          backgroundColor: AppColors.secondary,
-                        ),
-                      );
-                    },
+                    onPressed: () => _handleApprove(doc),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.secondary,
                       minimumSize: const Size(0, 34),
@@ -491,7 +532,7 @@ class _AdminDoctorsScreenState extends State<AdminDoctorsScreen> {
                             child: OutlinedButton(
                               onPressed: () {
                                 Navigator.pop(ctx);
-                                _registry.rejectDoctor(doc);
+                                _handleReject(doc);
                               },
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.error,
@@ -510,14 +551,7 @@ class _AdminDoctorsScreenState extends State<AdminDoctorsScreen> {
                             child: ElevatedButton(
                               onPressed: () {
                                 Navigator.pop(ctx);
-                                _registry.approveDoctor(doc);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('${doc['name']} approved.'),
-                                    behavior: SnackBarBehavior.floating,
-                                    backgroundColor: AppColors.secondary,
-                                  ),
-                                );
+                                _handleApprove(doc);
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.secondary,
@@ -567,6 +601,12 @@ class _AdminDoctorsScreenState extends State<AdminDoctorsScreen> {
 
   void _openDocumentViewer(
       Map<String, dynamic> doc, Map<String, dynamic> file) {
+    final fileName = (file['file'] as String? ?? '').toLowerCase();
+    final isImage = fileName.endsWith('.jpg') ||
+        fileName.endsWith('.jpeg') ||
+        fileName.endsWith('.png');
+    final storagePath = file['storage_path'] as String?;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -581,7 +621,7 @@ class _AdminDoctorsScreenState extends State<AdminDoctorsScreen> {
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(12),
@@ -589,19 +629,56 @@ class _AdminDoctorsScreenState extends State<AdminDoctorsScreen> {
               ),
               child: Column(
                 children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primaryLight,
-                      shape: BoxShape.circle,
+                  if (isImage &&
+                      storagePath != null &&
+                      SupabaseService.instance.isReady)
+                    FutureBuilder<String?>(
+                      future: SupabaseService.instance
+                          .getDoctorDocumentSignedUrl(storagePath),
+                      builder: (context, snap) {
+                        if (snap.connectionState == ConnectionState.waiting) {
+                          return const SizedBox(
+                            height: 140,
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        final url = snap.data;
+                        if (url == null) {
+                          return const Icon(Icons.image_outlined,
+                              size: 42, color: AppColors.primary);
+                        }
+                        return ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.network(
+                            url,
+                            height: 160,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.broken_image_outlined,
+                              size: 40,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        );
+                      },
+                    )
+                  else
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primaryLight,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        fileName.endsWith('.pdf')
+                            ? Icons.picture_as_pdf_outlined
+                            : Icons.verified_user_outlined,
+                        size: 24,
+                        color: AppColors.primary,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.verified_user_outlined,
-                      size: 24,
-                      color: AppColors.primary,
-                    ),
-                  ),
                   const SizedBox(height: 10),
                   Text(
                     doc['name'] as String,
@@ -646,6 +723,33 @@ class _AdminDoctorsScreenState extends State<AdminDoctorsScreen> {
                       ),
                     ),
                   ),
+                  if (!isImage &&
+                      storagePath != null &&
+                      SupabaseService.instance.isReady) ...[
+                    const SizedBox(height: 10),
+                    FutureBuilder<String?>(
+                      future: SupabaseService.instance
+                          .getDoctorDocumentSignedUrl(storagePath),
+                      builder: (context, snap) {
+                        final url = snap.data;
+                        if (url == null) return const SizedBox.shrink();
+                        return OutlinedButton.icon(
+                          onPressed: () => launchUrl(
+                            Uri.parse(url),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                          icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                          label: const Text(
+                            'Open PDF',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),
