@@ -13,6 +13,9 @@ class BookingSlipScreen extends StatelessWidget {
   final String patientPhone;
   final String reasonForVisit;
   final String paymentMethod;
+  final String? bookingRef;
+  final String? tokenNumber;
+  final String status;
 
   const BookingSlipScreen({
     super.key,
@@ -26,6 +29,9 @@ class BookingSlipScreen extends StatelessWidget {
     required this.patientPhone,
     required this.reasonForVisit,
     required this.paymentMethod,
+    this.bookingRef,
+    this.tokenNumber,
+    this.status = 'Upcoming',
   });
 
   String _getWeekdayName(DateTime date) {
@@ -43,8 +49,9 @@ class BookingSlipScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final refId = 'CS-${(selectedDate.millisecondsSinceEpoch ~/ 100000).toString().substring(1)}';
-    final tokenNo = '#0${(selectedDate.day % 8) + 3}';
+    final refId = bookingRef ??
+        'CS-${(selectedDate.millisecondsSinceEpoch ~/ 100000).toString().substring(1)}';
+    final tokenNo = tokenNumber ?? '#0${(selectedDate.day % 8) + 3}';
     final isTeleconsult = consultMode.toLowerCase().contains('tele');
 
     return Scaffold(
@@ -220,34 +227,61 @@ class BookingSlipScreen extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
 
-                        // Confirmed Status Pill
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFFA7F3D0)),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.check_circle_rounded,
-                                size: 12,
-                                color: Color(0xFF10B981),
+                        // Status Pill (Confirmed / Completed / Cancelled)
+                        Builder(
+                          builder: (_) {
+                            final isCancelled = status == 'Cancelled';
+                            final isCompleted = status == 'Completed';
+                            final pillBg = isCancelled
+                                ? const Color(0xFFFEF2F2)
+                                : (isCompleted
+                                    ? const Color(0xFFEFF6FF)
+                                    : const Color(0xFFECFDF5));
+                            final pillBorder = isCancelled
+                                ? const Color(0xFFFECACA)
+                                : (isCompleted
+                                    ? const Color(0xFFBFDBFE)
+                                    : const Color(0xFFA7F3D0));
+                            final pillFg = isCancelled
+                                ? const Color(0xFFDC2626)
+                                : (isCompleted
+                                    ? AppColors.primary
+                                    : const Color(0xFF047857));
+                            final pillIcon = isCancelled
+                                ? Icons.cancel_rounded
+                                : Icons.check_circle_rounded;
+                            final pillText = isCancelled
+                                ? 'CANCELLED'
+                                : (isCompleted ? 'COMPLETED' : 'CONFIRMED');
+
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
                               ),
-                              SizedBox(width: 4),
-                              Text(
-                                'CONFIRMED',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF047857),
-                                  letterSpacing: 0.3,
-                                ),
+                              decoration: BoxDecoration(
+                                color: pillBg,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: pillBorder),
                               ),
-                            ],
-                          ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(pillIcon, size: 12, color: pillFg),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    pillText,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: pillFg,
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ),

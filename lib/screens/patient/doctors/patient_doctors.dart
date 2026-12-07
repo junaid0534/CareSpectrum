@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
 import '../../../core/mock_data.dart';
+import '../../../core/portal_registry.dart';
+import '../../../core/supabase_service.dart';
 import '../../../models/doctor.dart';
 import '../booking/appointment_booking_screen.dart';
 import 'doctor_profile_screen.dart';
@@ -27,14 +29,20 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    PortalRegistry.instance.loadVerifiedDoctors(forceRefresh: true);
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
-  List<Doctor> _getFilteredDoctors() {
+  List<Doctor> _getFilteredDoctors(List<Doctor> source) {
     final query = _searchController.text.toLowerCase().trim();
-    var list = MockData.doctors.where((doc) {
+    var list = source.where((doc) {
       final matchesQuery = query.isEmpty ||
           doc.name.toLowerCase().contains(query) ||
           doc.specialty.toLowerCase().contains(query) ||
@@ -88,9 +96,18 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final doctors = _getFilteredDoctors();
+    return ListenableBuilder(
+      listenable: PortalRegistry.instance,
+      builder: (context, _) {
+        final registry = PortalRegistry.instance;
+        final sourceDoctors = SupabaseService.instance.isReady
+            ? registry.verifiedDoctors
+            : MockData.doctors;
+        final isInitialLoading =
+            registry.isLoadingVerifiedDoctors && sourceDoctors.isEmpty;
+        final doctors = _getFilteredDoctors(sourceDoctors);
 
-    return Scaffold(
+        return Scaffold(
       backgroundColor: AppColors.background,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(48),
@@ -297,67 +314,84 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
 
           // 4. Doctor Cards List
           Expanded(
-            child: doctors.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 64,
-                            height: 64,
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.border),
+            child: isInitialLoading
+                ? const Center(child: CircularProgressIndicator())
+                : RefreshIndicator(
+                    onRefresh: () =>
+                        PortalRegistry.instance.loadVerifiedDoctors(forceRefresh: true),
+                    child: doctors.isEmpty
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(
+                              parent: BouncingScrollPhysics(),
                             ),
-                            child: const Icon(
-                              Icons.search_off_rounded,
-                              size: 30,
-                              color: AppColors.textMuted,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.all(32),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const SizedBox(height: 60),
+                                    Container(
+                                      width: 64,
+                                      height: 64,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.surface,
+                                        shape: BoxShape.circle,
+                                        border:
+                                            Border.all(color: AppColors.border),
+                                      ),
+                                      child: const Icon(
+                                        Icons.search_off_rounded,
+                                        size: 30,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    const Text(
+                                      'No Specialists Found',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    const Text(
+                                      'Try adjusting your search query or specialty filter.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          )
+                        : ListView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(
+                              parent: BouncingScrollPhysics(),
                             ),
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                            itemCount: doctors.length,
+                            itemBuilder: (context, index) {
+                              final doc = doctors[index];
+                              return Column(
+                                children: [
+                                  _buildDoctorCard(doc),
+                                  _buildDottedLine(),
+                                  const SizedBox(height: 8),
+                                ],
+                              );
+                            },
                           ),
-                          const SizedBox(height: 14),
-                          const Text(
-                            'No Specialists Found',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Try adjusting your search query or specialty filter.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                    itemCount: doctors.length,
-                    itemBuilder: (context, index) {
-                      final doc = doctors[index];
-                      return Column(
-                        children: [
-                          _buildDoctorCard(doc),
-                          _buildDottedLine(),
-                          const SizedBox(height: 8),
-                        ],
-                      );
-                    },
                   ),
           ),
         ],
       ),
+    );
+      },
     );
   }
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
 import '../../../core/portal_registry.dart';
+import '../../../core/supabase_service.dart';
+import '../../../models/appointment.dart';
 import '../triage/doctor_ai_triage_screen.dart';
 import '../notifications/doctor_notifications_screen.dart';
 import '../consultation/doctor_video_consultation_screen.dart';
@@ -64,72 +66,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
                     const SizedBox(height: 24),
 
-                    // C. Next Patient In Queue (Hero Card)
-                    _buildNextPatientHero(),
-
-                    const SizedBox(height: 16),
-
-                    // D. Patient Queue Header
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'TODAY\'S APPOINTMENTS',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.6,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () {
-                            if (widget.onNavigateToBookings != null) {
-                              widget.onNavigateToBookings!();
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Opening full patient roster...'),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            }
-                          },
-                          child: const Text(
-                            'View All ➔',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-
-                    // F. Clean Queue Items
-                    _buildQueueItem(
-                      token: '#04',
-                      name: 'Amina Bibi',
-                      time: '03:15 PM',
-                      type: 'Teleconsult',
-                      typeColor: const Color(0xFF0284C7),
-                    ),
-                    _buildQueueItem(
-                      token: '#05',
-                      name: 'Usman Farooq',
-                      time: '03:45 PM',
-                      type: 'In-Clinic',
-                      typeColor: const Color(0xFF10B981),
-                    ),
-                    _buildQueueItem(
-                      token: '#06',
-                      name: 'Zainab Fatima',
-                      time: '04:15 PM',
-                      type: 'Post-Op Review',
-                      typeColor: const Color(0xFFD97706),
-                    ),
+                    // C & D. Live Queue Section (Next Patient Hero + Appointments List)
+                    _buildLiveQueueSection(),
                   ],
                 ),
               ),
@@ -666,9 +604,302 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   }
 
   // ==========================================
+  // LIVE QUEUE SECTION (SUPABASE + FALLBACK)
+  // ==========================================
+  Widget _buildLiveQueueSection() {
+    return ListenableBuilder(
+      listenable: _registry,
+      builder: (context, _) {
+        final docId = (_registry.activeDoctor['id'] ?? '').toString();
+        final isLiveDoctor = SupabaseService.instance.isReady &&
+            SupabaseService.instance.isUuid(docId);
+
+        if (!isLiveDoctor) {
+          return _buildQueueContent(
+            upcoming: const [],
+            isDemoMode: true,
+          );
+        }
+
+        return StreamBuilder<List<Appointment>>(
+          stream: SupabaseService.instance.streamDoctorAppointments(docId),
+          builder: (context, snapshot) {
+            final all = snapshot.data ?? const <Appointment>[];
+            final upcoming = all.where((a) => a.status == 'Upcoming').toList();
+            return _buildQueueContent(
+              upcoming: upcoming,
+              isDemoMode: false,
+              isLoading: snapshot.connectionState == ConnectionState.waiting &&
+                  !snapshot.hasData,
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildQueueContent({
+    required List<Appointment> upcoming,
+    required bool isDemoMode,
+    bool isLoading = false,
+  }) {
+    if (isLoading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final heroAppt = isDemoMode
+        ? const Appointment(
+            id: 'demo_3',
+            doctorName: 'Doctor',
+            specialty: 'General Surgery',
+            hospital: 'CareSpectrum',
+            date: 'Today',
+            time: '02:30 PM',
+            status: 'Upcoming',
+            type: 'Teleconsult',
+            fee: 'PKR 2,500',
+            tokenNumber: '#03',
+            patientName: 'Junaid Tariq',
+            patientAge: '24',
+            reasonForVisit: 'Post-Cholecystectomy Review (Day 3)',
+          )
+        : (upcoming.isNotEmpty ? upcoming.first : null);
+
+    final restQueue = isDemoMode
+        ? const [
+            Appointment(
+              id: 'demo_4',
+              doctorName: 'Doctor',
+              specialty: 'Surgery',
+              hospital: 'CareSpectrum',
+              date: 'Today',
+              time: '03:15 PM',
+              status: 'Upcoming',
+              type: 'Teleconsult',
+              fee: 'PKR 2,500',
+              tokenNumber: '#04',
+              patientName: 'Amina Bibi',
+            ),
+            Appointment(
+              id: 'demo_5',
+              doctorName: 'Doctor',
+              specialty: 'Surgery',
+              hospital: 'CareSpectrum',
+              date: 'Today',
+              time: '03:45 PM',
+              status: 'Upcoming',
+              type: 'In-Person',
+              fee: 'PKR 2,500',
+              tokenNumber: '#05',
+              patientName: 'Usman Farooq',
+            ),
+            Appointment(
+              id: 'demo_6',
+              doctorName: 'Doctor',
+              specialty: 'Surgery',
+              hospital: 'CareSpectrum',
+              date: 'Today',
+              time: '04:15 PM',
+              status: 'Upcoming',
+              type: 'Surgical',
+              fee: 'PKR 2,500',
+              tokenNumber: '#06',
+              patientName: 'Zainab Fatima',
+            ),
+          ]
+        : (upcoming.length > 1 ? upcoming.skip(1).take(4).toList() : const <Appointment>[]);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildNextPatientHero(heroAppt),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              isDemoMode
+                  ? 'TODAY\'S APPOINTMENTS'
+                  : 'UPCOMING QUEUE (${upcoming.length})',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.6,
+                color: AppColors.textMuted,
+              ),
+            ),
+            InkWell(
+              onTap: () {
+                if (widget.onNavigateToBookings != null) {
+                  widget.onNavigateToBookings!();
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Opening full patient roster...'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
+              },
+              child: const Text(
+                'View All ➔',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (restQueue.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Text(
+              heroAppt == null
+                  ? 'No upcoming patient bookings scheduled yet.'
+                  : 'No additional patients waiting after the current appointment.',
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          )
+        else
+          ...restQueue.map((appt) {
+            final typeColor = appt.type == 'Teleconsult'
+                ? const Color(0xFF0284C7)
+                : (appt.type == 'Surgical'
+                    ? const Color(0xFFD97706)
+                    : const Color(0xFF10B981));
+            return _buildQueueItem(
+              token: appt.tokenNumber ?? '#01',
+              name: appt.patientName ?? 'Patient',
+              time: '${appt.date} • ${appt.time}',
+              type: appt.type,
+              typeColor: typeColor,
+            );
+          }),
+      ],
+    );
+  }
+
+  String _initialsFor(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.length >= 2) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
+    return (name.length >= 2 ? name.substring(0, 2) : name).toUpperCase();
+  }
+
+  void _openPatientChart(Appointment appt) {
+    final name = appt.patientName ?? 'Patient';
+    final ageLabel =
+        appt.patientAge != null && appt.patientAge!.isNotEmpty
+            ? '${appt.patientAge} Y'
+            : 'Adult';
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DoctorPatientChartScreen(
+          patientName: name,
+          patientAgeGender: '$ageLabel • CareSpectrum',
+          mrn: appt.id.length >= 6
+              ? '#CS-${appt.id.substring(0, 6).toUpperCase()}'
+              : '#CS-89241',
+          diagnosis: appt.reasonForVisit ?? 'Clinical Consultation',
+          bloodGroup: 'On File',
+          allergyWarning: 'Check intake history',
+        ),
+      ),
+    );
+  }
+
+  void _openVideoCall(Appointment appt) {
+    final name = appt.patientName ?? 'Patient';
+    final ageLabel =
+        appt.patientAge != null && appt.patientAge!.isNotEmpty
+            ? '${appt.patientAge} Y'
+            : 'Adult';
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DoctorVideoConsultationScreen(
+          patientName: name,
+          patientAgeGender: '$ageLabel • ${appt.patientPhone ?? "Patient"}',
+          clinicalNote: appt.reasonForVisit ?? 'Scheduled Consultation',
+          tokenNumber: 'Token ${appt.tokenNumber ?? "#01"}',
+          initials: _initialsFor(name),
+        ),
+      ),
+    );
+  }
+
+  // ==========================================
   // NEXT PATIENT HERO CARD
   // ==========================================
-  Widget _buildNextPatientHero() {
+  Widget _buildNextPatientHero(Appointment? appt) {
+    if (appt == null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.event_available_rounded, color: AppColors.primary, size: 22),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'All Caught Up',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'No patients currently waiting in your upcoming queue.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final pName = appt.patientName ?? 'Patient';
+    final initials = _initialsFor(pName);
+    final token = appt.tokenNumber ?? '#01';
+    final agePart =
+        appt.patientAge != null && appt.patientAge!.isNotEmpty
+            ? '${appt.patientAge} Y'
+            : 'Adult';
+    final reasonPart = appt.reasonForVisit ?? 'Clinical Consultation';
+    final isTele = appt.type == 'Teleconsult';
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -696,14 +927,14 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   color: const Color(0xFFECFDF5),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.circle, size: 6, color: Color(0xFF10B981)),
-                    SizedBox(width: 4),
+                    const Icon(Icons.circle, size: 6, color: Color(0xFF10B981)),
+                    const SizedBox(width: 4),
                     Text(
-                      'NEXT IN QUEUE • READY',
-                      style: TextStyle(
+                      'NEXT IN QUEUE • ${appt.date} ${appt.time}',
+                      style: const TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF047857),
@@ -719,9 +950,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   color: const Color(0xFFEFF6FF),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text(
-                  'Token #03',
-                  style: TextStyle(
+                child: Text(
+                  'Token $token',
+                  style: const TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
                     color: AppColors.primary,
@@ -742,10 +973,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   color: AppColors.primaryLight,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
-                    'JT',
-                    style: TextStyle(
+                    initials,
+                    style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                       color: AppColors.primaryDark,
@@ -754,25 +985,27 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Junaid Tariq',
-                      style: TextStyle(
+                      pName,
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
                     ),
                     Text(
-                      '24 Y • Male • Post-Cholecystectomy Review',
-                      style: TextStyle(
+                      '$agePart • ${appt.type} • $reasonPart',
+                      style: const TextStyle(
                         fontSize: 11,
                         color: AppColors.textSecondary,
                         fontWeight: FontWeight.w400,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -794,21 +1027,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const DoctorPatientChartScreen(
-                              patientName: 'Junaid Tariq',
-                              patientAgeGender: '24 Y • Male',
-                              mrn: '#CS-89241',
-                              diagnosis: 'Post-Laparoscopic Cholecystectomy (Day 3)',
-                              bloodGroup: 'B Positive',
-                              allergyWarning: 'Penicillin (Severe Anaphylaxis Risk)',
-                            ),
-                          ),
-                        );
-                      },
+                      onPressed: () => _openPatientChart(appt),
                       icon: const Icon(Icons.folder_shared_outlined, size: 13),
                       label: const Text('Chart'),
                       style: OutlinedButton.styleFrom(
@@ -825,100 +1044,64 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const DoctorVideoConsultationScreen(
-                              patientName: 'Junaid Tariq',
-                              patientAgeGender: '24 Y • Male',
-                              clinicalNote: 'Post-Cholecystectomy Review (Day 3)',
-                              tokenNumber: 'Token #03',
-                              initials: 'JT',
-                            ),
+                    if (isTele) ...[
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        onPressed: () => _openVideoCall(appt),
+                        icon: const Icon(Icons.videocam_rounded, size: 14),
+                        label: const Text('Start Video Call'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF10B981),
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(150, 32),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                        );
-                      },
-                      icon: const Icon(Icons.videocam_rounded, size: 14),
-                      label: const Text('Start Video Call'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(150, 32),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        elevation: 0,
-                        textStyle: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          elevation: 0,
+                          textStyle: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 );
               }
 
-              // Mobile View (Unchanged Original Full-Touch Width)
+              // Mobile View
               return Row(
                 children: [
-                  Expanded(
-                    flex: 3,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const DoctorVideoConsultationScreen(
-                              patientName: 'Junaid Tariq',
-                              patientAgeGender: '24 Y • Male',
-                              clinicalNote: 'Post-Cholecystectomy Review (Day 3)',
-                              tokenNumber: 'Token #03',
-                              initials: 'JT',
-                            ),
+                  if (isTele) ...[
+                    Expanded(
+                      flex: 3,
+                      child: ElevatedButton.icon(
+                        onPressed: () => _openVideoCall(appt),
+                        icon: const Icon(Icons.videocam_rounded, size: 14),
+                        label: const Text('Start Video Call'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF10B981),
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(0, 32),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                        );
-                      },
-                      icon: const Icon(Icons.videocam_rounded, size: 14),
-                      label: const Text('Start Video Call'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 32),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        elevation: 0,
-                        textStyle: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          elevation: 0,
+                          textStyle: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     flex: 2,
                     child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const DoctorPatientChartScreen(
-                              patientName: 'Junaid Tariq',
-                              patientAgeGender: '24 Y • Male',
-                              mrn: '#CS-89241',
-                              diagnosis: 'Post-Laparoscopic Cholecystectomy (Day 3)',
-                              bloodGroup: 'B Positive',
-                              allergyWarning: 'Penicillin (Severe Anaphylaxis Risk)',
-                            ),
-                          ),
-                        );
-                      },
+                      onPressed: () => _openPatientChart(appt),
                       icon: const Icon(Icons.folder_shared_outlined, size: 13),
                       label: const Text('Chart'),
                       style: OutlinedButton.styleFrom(

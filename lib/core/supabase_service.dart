@@ -1,5 +1,8 @@
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../models/appointment.dart';
+import '../models/doctor.dart';
+import '../models/doctor_schedule.dart';
 import 'supabase_config.dart';
 
 class SupabaseService {
@@ -326,5 +329,242 @@ class SupabaseService {
     return client.storage
         .from('doctor-documents')
         .createSignedUrl(storagePath, 300);
+  }
+
+  static final RegExp _uuidRegex = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  bool isUuid(String value) => _uuidRegex.hasMatch(value.trim());
+
+  String formatDateOnly(DateTime d) {
+    final y = d.year.toString().padLeft(4, '0');
+    final m = d.month.toString().padLeft(2, '0');
+    final day = d.day.toString().padLeft(2, '0');
+    return '$y-$m-$day';
+  }
+
+  /// Returns metadata defaults for the currently authenticated Supabase user.
+  Map<String, String> currentUserDefaults() {
+    final user = _client?.auth.currentUser;
+    final meta = user?.userMetadata ?? const <String, dynamic>{};
+    return {
+      'fullName': (meta['full_name'] as String? ?? '').trim(),
+      'phone': (meta['phone'] as String? ?? '').trim(),
+      'email': (user?.email ?? '').trim(),
+    };
+  }
+
+  /// Fetches verified & active doctors visible to patients.
+  Future<List<Doctor>> fetchVerifiedDoctors() async {
+    final client = _client;
+    if (client == null) return [];
+    final rows = await client
+        .from('doctors')
+        .select()
+        .eq('status', 'Verified')
+        .eq('is_active', true)
+        .order('created_at', ascending: false);
+    return List<Map<String, dynamic>>.from(rows)
+        .map(Doctor.fromSupabase)
+        .toList();
+  }
+
+  /// Calls `get_booked_slots` RPC to fetch unavailable time slots without exposing patient PII.
+  Future<Set<String>> fetchBookedSlots({
+    required String doctorId,
+    required DateTime date,
+  }) async {
+    final client = _client;
+    if (client == null || !isUuid(doctorId)) return {};
+    final res = await client.rpc(
+      'get_booked_slots',
+      params: {
+        'p_doctor_id': doctorId,
+        'p_date': formatDateOnly(date),
+      },
+    );
+    if (res is List) {
+      return res
+          .map((e) => (e is Map ? e['time_slot'] : e)?.toString().trim() ?? '')
+          .where((s) => s.isNotEmpty)
+          .toSet();
+    }
+    return {};
+  }
+
+  /// Inserts a real appointment into Supabase and returns the hydrated [Appointment].
+  Future<Appointment?> createAppointment({
+    required Doctor doctor,
+    required String consultMode,
+    required DateTime selectedDate,
+    required String selectedSlot,
+    required bool isForSelf,
+    required String patientName,
+    required String patientAge,
+    required String patientCnic,
+    required String patientPhone,
+    required String reasonForVisit,
+    required String paymentMethod,
+  }) async {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null || !isUuid(doctor.id)) return null;
+
+    final booked = await fetchBookedSlots(
+      doctorId: doctor.id,
+      date: selectedDate,
+    );
+    final tokenNumber = '#${(booked.length + 1).toString().padLeft(2, '0')}';
+    final feeDigits = doctor.fee.replaceAll(RegExp(r'[^0-9]'), '');
+    final feePkr = int.tryParse(feeDigits) ?? 0;
+
+    final inserted = await client
+        .from('appointments')
+        .insert({
+          'patient_id': user.id,
+          'doctor_id': doctor.id,
+          'doctor_name': doctor.name,
+          'specialty': doctor.specialty,
+          'hospital': doctor.hospital,
+          'doctor_image_url': doctor.imageUrl,
+          'appointment_date': formatDateOnly(selectedDate),
+          'time_slot': selectedSlot,
+          'consult_mode': consultMode,
+          'fee_pkr': feePkr,
+          'token_number': tokenNumber,
+          'is_for_self': isForSelf,
+          'patient_name': patientName.trim(),
+          'patient_age': int.tryParse(patientAge.trim()),
+          'patient_cnic': patientCnic.trim(),
+          'patient_phone': patientPhone.trim(),
+          'reason': reasonForVisit.trim().isEmpty
+              ? 'Routine Clinical Consultation'
+              : reasonForVisit.trim(),
+          'payment_method': paymentMethod,
+          'payment_status':
+              paymentMethod.toLowerCase().contains('cash') ? 'Pending' : 'Paid',
+          'status': 'Upcoming',
+        })
+        .select()
+        .single();
+
+    return Appointment.fromSupabase(Map<String, dynamic>.from(inserted));
+  }
+
+  /// Streams the signed-in patient's appointments in real time.
+  Stream<List<Appointment>> streamPatientAppointments() {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) {
+      return Stream.value(const <Appointment>[]);
+    }
+    return client
+        .from('appointments')
+        .stream(primaryKey: ['id'])
+        .eq('patient_id', user.id)
+        .order('appointment_date', ascending: true)
+        .map((rows) => rows.map(Appointment.fromSupabase).toList());
+  }
+
+  /// Streams appointments for a specific doctor row ID in real time.
+  Stream<List<Appointment>> streamDoctorAppointments(String doctorId) {
+    final client = _client;
+    if (client == null || !isUuid(doctorId)) {
+      return Stream.value(const <Appointment>[]);
+    }
+    return client
+        .from('appointments')
+        .stream(primaryKey: ['id'])
+        .eq('doctor_id', doctorId)
+        .order('appointment_date', ascending: true)
+        .map((rows) => rows.map(Appointment.fromSupabase).toList());
+  }
+
+  Future<void> updateAppointmentStatus({
+    required String appointmentId,
+    required String status,
+    String? cancelReason,
+    bool? isLiveNow,
+  }) async {
+    final client = _client;
+    if (client == null || !isUuid(appointmentId)) return;
+    await client.from('appointments').update({
+      'status': status,
+      if (cancelReason != null) 'cancel_reason': cancelReason,
+      if (isLiveNow != null) 'is_live_now': isLiveNow,
+    }).eq('id', appointmentId);
+  }
+
+  Future<void> submitAppointmentReview({
+    required String appointmentId,
+    required double rating,
+    required String review,
+  }) async {
+    final client = _client;
+    if (client == null || !isUuid(appointmentId)) return;
+    await client.from('appointments').update({
+      'patient_rating': rating,
+      'patient_review': review.trim(),
+      'review_date': DateTime.now().toIso8601String(),
+    }).eq('id', appointmentId);
+  }
+
+  /// Fetches verified reviews for a doctor via `get_doctor_reviews` RPC without exposing patient PII.
+  Future<List<Map<String, dynamic>>> fetchDoctorReviews(String doctorId) async {
+    final client = _client;
+    if (client == null || !isUuid(doctorId)) return [];
+    final res = await client.rpc(
+      'get_doctor_reviews',
+      params: {'p_doctor_id': doctorId},
+    );
+    if (res is List) {
+      return res
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return [];
+  }
+
+  /// Fetches the schedule_config + fallback fee for a doctor row from Supabase.
+  Future<DoctorScheduleConfig?> fetchDoctorScheduleConfig(
+    String doctorId, {
+    int fallbackFee = 2500,
+  }) async {
+    final client = _client;
+    if (client == null || !isUuid(doctorId)) return null;
+    final row = await client
+        .from('doctors')
+        .select('schedule_config, consultation_fee_pkr')
+        .eq('id', doctorId)
+        .maybeSingle();
+    if (row == null) return null;
+    final fee = (row['consultation_fee_pkr'] as num?)?.toInt() ?? fallbackFee;
+    return DoctorScheduleConfig.fromJson(
+      row['schedule_config'],
+      fallbackFee: fee,
+    );
+  }
+
+  /// Saves the doctor's custom working days, timings, blocked slots, and fees to Supabase.
+  Future<void> saveDoctorSchedule({
+    required String doctorId,
+    required DoctorScheduleConfig config,
+  }) async {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) return;
+
+    final payload = {
+      'schedule_config': config.toJson(),
+      'consultation_fee_pkr': config.inPersonFee,
+    };
+
+    if (isUuid(doctorId)) {
+      await client.from('doctors').update(payload).eq('id', doctorId);
+    } else {
+      await client.from('doctors').update(payload).eq('user_id', user.id);
+    }
   }
 }

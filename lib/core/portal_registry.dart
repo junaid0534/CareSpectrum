@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import '../models/doctor.dart';
+import 'mock_data.dart';
 import 'supabase_service.dart';
 
 class PortalRegistry extends ChangeNotifier {
@@ -8,6 +10,35 @@ class PortalRegistry extends ChangeNotifier {
   bool isSyncingDoctors = false;
   String? lastDoctorSyncError;
   Map<String, dynamic>? currentDoctor;
+
+  List<Doctor> verifiedDoctors = [];
+  bool isLoadingVerifiedDoctors = false;
+  bool hasLoadedVerifiedDoctors = false;
+
+  /// Loads active verified doctors from Supabase for patient discovery, falling back to mock data if unavailable.
+  Future<void> loadVerifiedDoctors({bool forceRefresh = false}) async {
+    if (isLoadingVerifiedDoctors) return;
+    if (hasLoadedVerifiedDoctors && !forceRefresh) return;
+    isLoadingVerifiedDoctors = true;
+    notifyListeners();
+    try {
+      if (SupabaseService.instance.isReady) {
+        final remote = await SupabaseService.instance.fetchVerifiedDoctors();
+        verifiedDoctors = remote;
+      } else {
+        verifiedDoctors = List<Doctor>.from(MockData.doctors);
+      }
+      hasLoadedVerifiedDoctors = true;
+    } catch (e) {
+      debugPrint('Supabase fetch verified doctors error: $e');
+      if (verifiedDoctors.isEmpty) {
+        verifiedDoctors = List<Doctor>.from(MockData.doctors);
+      }
+    } finally {
+      isLoadingVerifiedDoctors = false;
+      notifyListeners();
+    }
+  }
 
   Map<String, dynamic> get activeDoctor =>
       currentDoctor ??
@@ -480,6 +511,10 @@ class PortalRegistry extends ChangeNotifier {
 
     final existing = findDoctorByEmail(email);
     if (existing != null) {
+      if (remote['id'] != null) existing['id'] = remote['id'].toString();
+      if (remote['schedule_config'] != null) {
+        existing['schedule_config'] = remote['schedule_config'];
+      }
       existing['name'] = (remote['full_name'] as String?) ?? existing['name'];
       existing['specialty'] =
           (remote['specialty'] as String?) ?? existing['specialty'];
@@ -498,6 +533,9 @@ class PortalRegistry extends ChangeNotifier {
     }
 
     final created = <String, dynamic>{
+      if (remote['id'] != null) 'id': remote['id'].toString(),
+      if (remote['schedule_config'] != null)
+        'schedule_config': remote['schedule_config'],
       'name': (remote['full_name'] as String?) ?? 'Doctor',
       'email': email,
       'specialty': (remote['specialty'] as String?) ?? 'General Surgery',

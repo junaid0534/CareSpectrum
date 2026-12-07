@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/portal_registry.dart';
+import '../../../core/supabase_service.dart';
+import '../../../models/doctor.dart';
+import '../../../models/doctor_schedule.dart';
 
 class DoctorScheduleScreen extends StatefulWidget {
   const DoctorScheduleScreen({super.key});
@@ -9,49 +13,82 @@ class DoctorScheduleScreen extends StatefulWidget {
 }
 
 class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
-  // Practice Mode / Location (0: Hospital, 1: Telehealth)
+  // Practice Mode / Location (0: Hospital OPD, 1: Telehealth)
   int _selectedModeIndex = 0;
+  bool _isLoading = false;
+  bool _isSaving = false;
 
-  // Working Days (Mon - Sun)
-  final Map<String, bool> _workingDays = {
-    'Mon': true,
-    'Tue': true,
-    'Wed': true,
-    'Thu': true,
-    'Fri': true,
-    'Sat': true,
-    'Sun': false,
-  };
+  late DoctorScheduleConfig _config;
+  final TextEditingController _inPersonFeeCtrl = TextEditingController();
+  final TextEditingController _videoFeeCtrl = TextEditingController();
 
-  // Shift Timings
-  TimeOfDay _morningStart = const TimeOfDay(hour: 9, minute: 0);
-  TimeOfDay _morningEnd = const TimeOfDay(hour: 13, minute: 0);
-  bool _isEveningEnabled = true;
-  TimeOfDay _eveningStart = const TimeOfDay(hour: 17, minute: 0);
-  TimeOfDay _eveningEnd = const TimeOfDay(hour: 21, minute: 0);
+  DoctorModeSchedule get _activeMode =>
+      _selectedModeIndex == 0 ? _config.hospital : _config.telehealth;
 
-  // Slot Duration (15, 20, 30 min)
-  int _slotDuration = 20;
+  void _updateActiveMode(DoctorModeSchedule updated) {
+    setState(() {
+      _config = DoctorScheduleConfig(
+        hospital: _selectedModeIndex == 0 ? updated : _config.hospital,
+        telehealth: _selectedModeIndex == 1 ? updated : _config.telehealth,
+        inPersonFee: _parseFee(_inPersonFeeCtrl.text, _config.inPersonFee),
+        videoFee: _parseFee(_videoFeeCtrl.text, _config.videoFee),
+      );
+    });
+  }
 
-  // Consultation Fees
-  final TextEditingController _inPersonFeeCtrl = TextEditingController(text: '2,500');
-  final TextEditingController _videoFeeCtrl = TextEditingController(text: '2,000');
+  int _parseFee(String text, int fallback) {
+    final digits = text.replaceAll(RegExp(r'[^0-9]'), '');
+    return int.tryParse(digits) ?? fallback;
+  }
 
-  // Evening Slots (Time -> isAvailable)
-  final Map<String, bool> _slots = {
-    '05:00 PM': true,
-    '05:20 PM': true,
-    '05:40 PM': false, // Break / Blocked
-    '06:00 PM': true,
-    '06:20 PM': true,
-    '06:40 PM': true,
-    '07:00 PM': false, // Break / Blocked
-    '07:20 PM': true,
-    '07:40 PM': true,
-    '08:00 PM': true,
-    '08:20 PM': true,
-    '08:40 PM': true,
-  };
+  @override
+  void initState() {
+    super.initState();
+    final doc = PortalRegistry.instance.activeDoctor;
+    final feeDigits =
+        (doc['fee']?.toString() ?? '2500').replaceAll(RegExp(r'[^0-9]'), '');
+    final fallbackFee = int.tryParse(feeDigits) ?? 2500;
+    _config = DoctorScheduleConfig.fromJson(
+      doc['schedule_config'],
+      fallbackFee: fallbackFee,
+    );
+    _syncFeeControllers();
+    _loadRemoteSchedule(doc, fallbackFee);
+  }
+
+  void _syncFeeControllers() {
+    _inPersonFeeCtrl.text = _config.inPersonFee.toString();
+    _videoFeeCtrl.text = _config.videoFee.toString();
+  }
+
+  Future<void> _loadRemoteSchedule(
+    Map<String, dynamic> doc,
+    int fallbackFee,
+  ) async {
+    final docId = (doc['id'] ?? '').toString();
+    if (!SupabaseService.instance.isReady ||
+        !SupabaseService.instance.isUuid(docId)) {
+      return;
+    }
+    setState(() => _isLoading = true);
+    try {
+      final remote = await SupabaseService.instance.fetchDoctorScheduleConfig(
+        docId,
+        fallbackFee: fallbackFee,
+      );
+      if (!mounted || remote == null) return;
+      setState(() {
+        _config = remote;
+        _syncFeeControllers();
+      });
+    } catch (_) {
+      // Keep local config if network fails
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -76,7 +113,71 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
       initialTime: current,
     );
     if (picked != null) {
-      setState(() => onSelected(picked));
+      onSelected(picked);
+    }
+  }
+
+  Future<void> _saveAndPublish() async {
+    if (_isSaving) return;
+
+    final updatedConfig = DoctorScheduleConfig(
+      hospital: _config.hospital,
+      telehealth: _config.telehealth,
+      inPersonFee: _parseFee(_inPersonFeeCtrl.text, _config.inPersonFee),
+      videoFee: _parseFee(_videoFeeCtrl.text, _config.videoFee),
+    );
+
+    if (updatedConfig.hospital.workingDays.isEmpty &&
+        updatedConfig.telehealth.workingDays.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select at least one working day.'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      final doc = PortalRegistry.instance.activeDoctor;
+      final docId = (doc['id'] ?? '').toString();
+
+      if (SupabaseService.instance.isReady) {
+        await SupabaseService.instance.saveDoctorSchedule(
+          doctorId: docId,
+          config: updatedConfig,
+        );
+      }
+
+      doc['schedule_config'] = updatedConfig.toJson();
+      doc['fee'] = Doctor.formatFeePkr(updatedConfig.inPersonFee);
+      PortalRegistry.instance.setActiveDoctor(doc);
+      PortalRegistry.instance.loadVerifiedDoctors(forceRefresh: true);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Schedule and slot timings saved & published live!'),
+          backgroundColor: Color(0xFF10B981),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to save schedule: $e'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
     }
   }
 
@@ -96,7 +197,9 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
             // 2. MAIN DIRECT FORM (No redundant cards)
             // ==========================================
             Expanded(
-              child: ListView(
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView(
                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
                 children: [
                   // Full-Width Practice Mode Toggle
@@ -137,20 +240,21 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Schedule and slot timings updated & published! 🚀'),
-                            backgroundColor: Color(0xFF10B981),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                        Navigator.pop(context);
-                      },
-                      icon: const Icon(Icons.check_circle_rounded, size: 18),
-                      label: const Text(
-                        'Save & Publish Schedule',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                      onPressed: _isSaving ? null : _saveAndPublish,
+                      icon: _isSaving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.check_circle_rounded, size: 18),
+                      label: Text(
+                        _isSaving ? 'Publishing...' : 'Save & Publish Schedule',
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w800),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
@@ -316,6 +420,7 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
   // 3. WORKING DAYS SELECTOR (Flexible dynamic layout)
   // =========================================================================
   Widget _buildWorkingDaysSection() {
+    final activeDays = _activeMode.workingDays;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -325,16 +430,20 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
         ),
         const SizedBox(height: 10),
         Row(
-          children: _workingDays.keys.map((day) {
-            final isActive = _workingDays[day] == true;
+          children: DoctorModeSchedule.allWeekdays.map((day) {
+            final isActive = activeDays.contains(day);
             return Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2.5),
                 child: InkWell(
                   onTap: () {
-                    setState(() {
-                      _workingDays[day] = !isActive;
-                    });
+                    final next = Set<String>.from(activeDays);
+                    if (isActive) {
+                      next.remove(day);
+                    } else {
+                      next.add(day);
+                    }
+                    _updateActiveMode(_activeMode.copyWith(workingDays: next));
                   },
                   borderRadius: BorderRadius.circular(10),
                   child: AnimatedContainer(
@@ -380,6 +489,7 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
   // 4. SHIFT TIMINGS (Direct on Screen, Zero-Overflow Layout)
   // =========================================================================
   Widget _buildShiftTimingsSection() {
+    final mode = _activeMode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -389,24 +499,79 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
         ),
         const SizedBox(height: 12),
 
-        // 1. Morning Shift Row
+        // 1. Morning Shift Header + Switch
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Icon(Icons.wb_sunny_rounded, size: 16, color: Color(0xFFF59E0B)),
-            const SizedBox(width: 8),
-            const Text(
-              'Morning',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            Row(
+              children: [
+                const Icon(Icons.wb_sunny_rounded, size: 16, color: Color(0xFFF59E0B)),
+                const SizedBox(width: 8),
+                Text(
+                  'Morning Shift',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: mode.morningEnabled ? AppColors.textPrimary : AppColors.textMuted,
+                  ),
+                ),
+              ],
             ),
-            const Spacer(),
-            _buildTimePickerPill(_morningStart, (t) => _morningStart = t),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Text('–', style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.textMuted)),
+            Row(
+              children: [
+                Text(
+                  mode.morningEnabled ? 'Enabled' : 'Off',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: mode.morningEnabled ? const Color(0xFF10B981) : AppColors.textMuted,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                SizedBox(
+                  height: 28,
+                  child: Switch.adaptive(
+                    value: mode.morningEnabled,
+                    activeTrackColor: AppColors.primary,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onChanged: (val) => _updateActiveMode(
+                      mode.copyWith(morningEnabled: val),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            _buildTimePickerPill(_morningEnd, (t) => _morningEnd = t),
           ],
         ),
+
+        if (mode.morningEnabled) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              _buildTimePickerPill(
+                mode.morningStart,
+                (t) => _updateActiveMode(
+                  mode.copyWith(
+                    morningStartMinutes: DoctorModeSchedule.toMinutes(t),
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4),
+                child: Text('–', style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.textMuted)),
+              ),
+              _buildTimePickerPill(
+                mode.morningEnd,
+                (t) => _updateActiveMode(
+                  mode.copyWith(
+                    morningEndMinutes: DoctorModeSchedule.toMinutes(t),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
 
         const SizedBox(height: 12),
 
@@ -423,7 +588,7 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: _isEveningEnabled ? AppColors.textPrimary : AppColors.textMuted,
+                    color: mode.eveningEnabled ? AppColors.textPrimary : AppColors.textMuted,
                   ),
                 ),
               ],
@@ -431,21 +596,23 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
             Row(
               children: [
                 Text(
-                  _isEveningEnabled ? 'Enabled' : 'Off',
+                  mode.eveningEnabled ? 'Enabled' : 'Off',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: _isEveningEnabled ? const Color(0xFF10B981) : AppColors.textMuted,
+                    color: mode.eveningEnabled ? const Color(0xFF10B981) : AppColors.textMuted,
                   ),
                 ),
                 const SizedBox(width: 6),
                 SizedBox(
                   height: 28,
                   child: Switch.adaptive(
-                    value: _isEveningEnabled,
+                    value: mode.eveningEnabled,
                     activeTrackColor: AppColors.primary,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    onChanged: (val) => setState(() => _isEveningEnabled = val),
+                    onChanged: (val) => _updateActiveMode(
+                      mode.copyWith(eveningEnabled: val),
+                    ),
                   ),
                 ),
               ],
@@ -453,17 +620,31 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
           ],
         ),
 
-        if (_isEveningEnabled) ...[
+        if (mode.eveningEnabled) ...[
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              _buildTimePickerPill(_eveningStart, (t) => _eveningStart = t),
+              _buildTimePickerPill(
+                mode.eveningStart,
+                (t) => _updateActiveMode(
+                  mode.copyWith(
+                    eveningStartMinutes: DoctorModeSchedule.toMinutes(t),
+                  ),
+                ),
+              ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4),
                 child: Text('–', style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.textMuted)),
               ),
-              _buildTimePickerPill(_eveningEnd, (t) => _eveningEnd = t),
+              _buildTimePickerPill(
+                mode.eveningEnd,
+                (t) => _updateActiveMode(
+                  mode.copyWith(
+                    eveningEndMinutes: DoctorModeSchedule.toMinutes(t),
+                  ),
+                ),
+              ),
             ],
           ),
         ],
@@ -499,6 +680,7 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
   // =========================================================================
   Widget _buildDurationAndFeeSection() {
     final durations = [15, 20, 30];
+    final activeDuration = _activeMode.slotDuration;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -513,9 +695,11 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
             ),
             Row(
               children: durations.map((d) {
-                final isSelected = _slotDuration == d;
+                final isSelected = activeDuration == d;
                 return InkWell(
-                  onTap: () => setState(() => _slotDuration = d),
+                  onTap: () => _updateActiveMode(
+                    _activeMode.copyWith(slotDuration: d),
+                  ),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
                     margin: const EdgeInsets.only(left: 6),
@@ -622,69 +806,95 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
   // 6. ACTIVE SLOTS GRID (Large Touch Targets, Tap to Block/Unblock)
   // =========================================================================
   Widget _buildSlotsGridSection() {
+    final generatedSlots = _activeMode.generateAllSlots();
+    final blocked = _activeMode.blockedSlots;
+    final openCount =
+        generatedSlots.where((t) => !blocked.contains(t)).length;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Active Slots Preview',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              'Active Slots ($openCount/${generatedSlots.length})',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
             ),
-            Text(
-              'Tap to block slot',
+            const Text(
+              'Tap to block/unblock',
               style: TextStyle(fontSize: 10.5, color: AppColors.textMuted, fontWeight: FontWeight.w600),
             ),
           ],
         ),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _slots.keys.map((time) {
-            final isAvailable = _slots[time] == true;
-            return InkWell(
-              onTap: () {
-                setState(() {
-                  _slots[time] = !isAvailable;
-                });
-              },
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: isAvailable ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isAvailable ? const Color(0xFFBFDBFE) : AppColors.border,
-                    width: isAvailable ? 1.2 : 1,
+        if (generatedSlots.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Text(
+              'No slots generated. Enable Morning or Evening shift with End time after Start time.',
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            ),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: generatedSlots.map((time) {
+              final isAvailable = !blocked.contains(time);
+              return InkWell(
+                onTap: () {
+                  final nextBlocked = Set<String>.from(blocked);
+                  if (isAvailable) {
+                    nextBlocked.add(time);
+                  } else {
+                    nextBlocked.remove(time);
+                  }
+                  _updateActiveMode(
+                    _activeMode.copyWith(blockedSlots: nextBlocked),
+                  );
+                },
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isAvailable ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isAvailable ? const Color(0xFFBFDBFE) : AppColors.border,
+                      width: isAvailable ? 1.2 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isAvailable ? Icons.check_circle_rounded : Icons.block_rounded,
+                        size: 13,
+                        color: isAvailable ? AppColors.primary : AppColors.textMuted,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        time,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: isAvailable ? AppColors.primaryDark : AppColors.textMuted,
+                          decoration: isAvailable ? null : TextDecoration.lineThrough,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isAvailable ? Icons.check_circle_rounded : Icons.block_rounded,
-                      size: 13,
-                      color: isAvailable ? AppColors.primary : AppColors.textMuted,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      time,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: isAvailable ? AppColors.primaryDark : AppColors.textMuted,
-                        decoration: isAvailable ? null : TextDecoration.lineThrough,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
-        ),
+              );
+            }).toList(),
+          ),
       ],
     );
   }

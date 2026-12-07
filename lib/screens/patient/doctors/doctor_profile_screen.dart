@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/supabase_service.dart';
+import '../../../models/appointment.dart';
 import '../../../models/doctor.dart';
+import '../../../models/doctor_schedule.dart';
 import '../booking/appointment_booking_screen.dart';
 
 class DoctorProfileScreen extends StatefulWidget {
@@ -18,23 +21,129 @@ class DoctorProfileScreen extends StatefulWidget {
 class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
   bool _isFavorite = true;
   int _selectedDayIndex = 0;
-  int _selectedSlotIndex = 1;
+  int _selectedSlotIndex = 0;
   String _selectedConsultType = 'Teleconsultation';
 
-  final List<String> _availableDays = [
-    'Today',
-    'Tomorrow',
-    'Mon, 17 Nov',
-    'Tue, 18 Nov',
-    'Wed, 19 Nov',
-  ];
+  late DoctorScheduleConfig _scheduleConfig;
+  late final List<DateTime> _daysList;
+  Set<String> _bookedSlots = {};
+  bool _isLoadingSlots = false;
 
-  final List<String> _availableSlots = [
-    '10:30 AM',
-    '02:00 PM',
-    '04:30 PM',
-    '06:15 PM',
-  ];
+  List<Map<String, dynamic>> _remoteReviews = [];
+  bool _hasLoadedReviews = false;
+  bool _isLoadingReviews = false;
+
+  DoctorModeSchedule get _activeModeSchedule =>
+      _scheduleConfig.forMode(_selectedConsultType);
+
+  String _feeForMode(String mode) {
+    if (widget.doctor.scheduleConfig == null &&
+        !SupabaseService.instance.isUuid(widget.doctor.id)) {
+      return widget.doctor.fee;
+    }
+    final fee = _scheduleConfig.feeForMode(mode);
+    return fee > 0 ? Doctor.formatFeePkr(fee) : widget.doctor.fee;
+  }
+
+  int _parseDefaultFee() {
+    final digits = widget.doctor.fee.replaceAll(RegExp(r'[^0-9]'), '');
+    return int.tryParse(digits) ?? 2500;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleConfig = widget.doctor.scheduleConfig ??
+        DoctorScheduleConfig.defaults(defaultFee: _parseDefaultFee());
+    final now = DateTime.now();
+    _daysList = List.generate(7, (i) => now.add(Duration(days: i)));
+    _loadLiveProfileData();
+  }
+
+  Future<void> _loadLiveProfileData() async {
+    final docId = widget.doctor.id;
+    if (!SupabaseService.instance.isReady ||
+        !SupabaseService.instance.isUuid(docId)) {
+      return;
+    }
+    setState(() {
+      _isLoadingSlots = true;
+      _isLoadingReviews = true;
+    });
+    try {
+      final results = await Future.wait([
+        SupabaseService.instance.fetchDoctorScheduleConfig(
+          docId,
+          fallbackFee: _parseDefaultFee(),
+        ),
+        SupabaseService.instance.fetchBookedSlots(
+          doctorId: docId,
+          date: _daysList[_selectedDayIndex],
+        ),
+        SupabaseService.instance.fetchDoctorReviews(docId),
+      ]);
+      if (!mounted) return;
+      final remoteSchedule = results[0] as DoctorScheduleConfig?;
+      final booked = results[1] as Set<String>;
+      final reviews = results[2] as List<Map<String, dynamic>>;
+
+      setState(() {
+        if (remoteSchedule != null) {
+          _scheduleConfig = remoteSchedule;
+        }
+        _bookedSlots = booked;
+        _remoteReviews = reviews;
+        _hasLoadedReviews = true;
+        _selectedSlotIndex = 0;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _hasLoadedReviews = true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingSlots = false;
+          _isLoadingReviews = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadBookedSlotsForDay(int dayIndex) async {
+    setState(() {
+      _selectedDayIndex = dayIndex;
+      _selectedSlotIndex = 0;
+      _bookedSlots = {};
+    });
+    final docId = widget.doctor.id;
+    if (!SupabaseService.instance.isReady ||
+        !SupabaseService.instance.isUuid(docId)) {
+      return;
+    }
+    setState(() => _isLoadingSlots = true);
+    try {
+      final booked = await SupabaseService.instance.fetchBookedSlots(
+        doctorId: docId,
+        date: _daysList[dayIndex],
+      );
+      if (!mounted) return;
+      setState(() => _bookedSlots = booked);
+    } catch (_) {
+      // ignore transient error
+    } finally {
+      if (mounted) setState(() => _isLoadingSlots = false);
+    }
+  }
+
+  List<String> _openSlotsForSelectedDay() {
+    final grouped =
+        _activeModeSchedule.visibleGroupedOpenSlots(_daysList[_selectedDayIndex]);
+    return grouped.values
+        .expand((s) => s)
+        .where((t) => !_bookedSlots.contains(t))
+        .toList();
+  }
 
   // Areas of expertise according to specialty
   List<String> _getExpertiseList(String specialty) {
@@ -83,6 +192,22 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
 
   // Patient reviews for this doctor
   List<Map<String, dynamic>> _getReviews(Doctor doc) {
+    if (SupabaseService.instance.isUuid(doc.id)) {
+      if (_hasLoadedReviews) {
+        return _remoteReviews.map((r) {
+          final ts = r['review_date']?.toString();
+          final parsed = ts != null ? DateTime.tryParse(ts) : null;
+          return {
+            'patient': (r['patient_name'] as String? ?? 'Verified Patient').trim(),
+            'rating': (r['patient_rating'] as num?)?.toDouble() ?? 5.0,
+            'date': parsed != null ? Appointment.formatDisplayDate(parsed) : 'Recent',
+            'comment': (r['patient_review'] as String? ?? '').trim(),
+          };
+        }).toList();
+      }
+      return const [];
+    }
+
     return [
       {
         'patient': 'Muhammad Bilal',
@@ -106,6 +231,24 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
             'Very knowledgeable surgeon. Answered all post-operative recovery questions patiently.',
       },
     ];
+  }
+
+  double _effectiveRating(Doctor doc, List<Map<String, dynamic>> reviews) {
+    if (SupabaseService.instance.isUuid(doc.id) && reviews.isNotEmpty) {
+      final sum = reviews.fold<double>(
+        0,
+        (acc, r) => acc + ((r['rating'] as num?)?.toDouble() ?? 5.0),
+      );
+      return double.parse((sum / reviews.length).toStringAsFixed(1));
+    }
+    return doc.rating;
+  }
+
+  int _effectiveReviewsCount(Doctor doc, List<Map<String, dynamic>> reviews) {
+    if (SupabaseService.instance.isUuid(doc.id) && _hasLoadedReviews) {
+      return reviews.length;
+    }
+    return doc.reviews;
   }
 
 
@@ -209,7 +352,11 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
             // ==========================================
             // 2. 4 METRICS TILES (Experience, Fee, Rating, Patients)
             // ==========================================
-            _buildMetricsGrid(doc),
+            _buildMetricsGrid(
+              doc,
+              rating: _effectiveRating(doc, reviews),
+              reviewsCount: _effectiveReviewsCount(doc, reviews),
+            ),
             const SizedBox(height: 20),
 
             // ==========================================
@@ -400,7 +547,11 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
   // ==========================================
   // 2. 4 METRICS TILES
   // ==========================================
-  Widget _buildMetricsGrid(Doctor doc) {
+  Widget _buildMetricsGrid(
+    Doctor doc, {
+    required double rating,
+    required int reviewsCount,
+  }) {
     return Row(
       children: [
         _buildMetricItem(
@@ -413,7 +564,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
         const SizedBox(width: 8),
         _buildMetricItem(
           icon: Icons.payments_outlined,
-          value: doc.fee,
+          value: _feeForMode(_selectedConsultType),
           label: 'Consult Fee',
           color: const Color(0xFF10B981),
           bg: const Color(0xFFECFDF5),
@@ -421,7 +572,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
         const SizedBox(width: 8),
         _buildMetricItem(
           icon: Icons.star_rounded,
-          value: doc.rating.toString(),
+          value: rating.toString(),
           label: 'Rating',
           color: const Color(0xFFF59E0B),
           bg: const Color(0xFFFFFBEB),
@@ -429,8 +580,8 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
         const SizedBox(width: 8),
         _buildMetricItem(
           icon: Icons.people_outline_rounded,
-          value: '${doc.reviews}+',
-          label: 'Patients',
+          value: '$reviewsCount+',
+          label: 'Reviews',
           color: const Color(0xFF8B5CF6),
           bg: const Color(0xFFF5F3FF),
         ),
@@ -513,7 +664,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
             Expanded(
               child: _buildConsultModeTile(
                 title: 'Teleconsultation',
-                fee: doc.fee,
+                fee: _feeForMode('Teleconsultation'),
                 icon: Icons.videocam_rounded,
                 type: 'Teleconsultation',
                 iconColor: const Color(0xFF0284C7),
@@ -525,7 +676,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
             Expanded(
               child: _buildConsultModeTile(
                 title: 'Hospital Visit',
-                fee: doc.fee,
+                fee: _feeForMode('Hospital Visit'),
                 icon: Icons.local_hospital_rounded,
                 type: 'Hospital Visit',
                 iconColor: const Color(0xFF10B981),
@@ -554,7 +705,9 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           context,
           MaterialPageRoute(
             builder: (_) => AppointmentBookingScreen(
-              doctor: widget.doctor,
+              doctor: widget.doctor.copyWith(
+                scheduleConfig: _scheduleConfig,
+              ),
               initialMode: type,
             ),
           ),
@@ -788,16 +941,31 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
   // 7. UPCOMING AVAILABILITY & SLOTS
   // ==========================================
   Widget _buildScheduleSection() {
+    final openSlots = _openSlotsForSelectedDay();
+    final selectedDay = _daysList[_selectedDayIndex];
+    final isWorking = _activeModeSchedule.isWorkingDay(selectedDay);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Select Schedule Slot',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Select Schedule Slot',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            if (_isLoadingSlots)
+              const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+          ],
         ),
         const SizedBox(height: 10),
 
@@ -806,12 +974,16 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
           child: Row(
-            children: List.generate(_availableDays.length, (idx) {
+            children: List.generate(_daysList.length, (idx) {
+              final d = _daysList[idx];
               final isSel = _selectedDayIndex == idx;
+              final label = idx <= 1
+                  ? Appointment.formatDisplayDate(d).split(',').first
+                  : Appointment.formatDisplayDate(d);
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ChoiceChip(
-                  label: Text(_availableDays[idx]),
+                  label: Text(label),
                   selected: isSel,
                   selectedColor: AppColors.primary,
                   backgroundColor: AppColors.surface,
@@ -826,7 +998,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  onSelected: (_) => setState(() => _selectedDayIndex = idx),
+                  onSelected: (_) => _loadBookedSlotsForDay(idx),
                 ),
               );
             }),
@@ -835,58 +1007,83 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
         const SizedBox(height: 10),
 
         // Time Chips
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: List.generate(_availableSlots.length, (idx) {
-            final isSel = _selectedSlotIndex == idx;
-            return InkWell(
-              onTap: () {
-                setState(() => _selectedSlotIndex = idx);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => AppointmentBookingScreen(
-                      doctor: widget.doctor,
-                      initialMode: _selectedConsultType,
-                    ),
-                  ),
-                );
-              },
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: isSel ? AppColors.primaryLight : AppColors.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isSel ? AppColors.primary : AppColors.border,
-                    width: isSel ? 1.5 : 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.access_time_rounded,
-                      size: 13,
-                      color: isSel ? AppColors.primaryDark : AppColors.textMuted,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      _availableSlots[idx],
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: isSel ? FontWeight.w600 : FontWeight.w400,
-                        color: isSel ? AppColors.primaryDark : AppColors.textPrimary,
+        if (openSlots.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Text(
+              isWorking
+                  ? 'No open slots remaining for this date.'
+                  : 'Doctor is off on this day for $_selectedConsultType.',
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: List.generate(openSlots.length, (idx) {
+              final slotTime = openSlots[idx];
+              final isSel = _selectedSlotIndex == idx;
+              return InkWell(
+                onTap: () {
+                  setState(() => _selectedSlotIndex = idx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AppointmentBookingScreen(
+                        doctor: widget.doctor.copyWith(
+                          scheduleConfig: _scheduleConfig,
+                        ),
+                        initialMode: _selectedConsultType,
+                        initialDate: selectedDay,
+                        initialSlot: slotTime,
                       ),
                     ),
-                  ],
+                  );
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isSel ? AppColors.primaryLight : AppColors.surface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isSel ? AppColors.primary : AppColors.border,
+                      width: isSel ? 1.5 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.access_time_rounded,
+                        size: 13,
+                        color: isSel ? AppColors.primaryDark : AppColors.textMuted,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        slotTime,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: isSel ? FontWeight.w600 : FontWeight.w400,
+                          color: isSel ? AppColors.primaryDark : AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          }),
-        ),
+              );
+            }),
+          ),
       ],
     );
   }
@@ -895,6 +1092,9 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
   // 8. PATIENT REVIEWS & RATINGS
   // ==========================================
   Widget _buildReviewsSection(List<Map<String, dynamic>> reviews, Doctor doc) {
+    final avgRating = _effectiveRating(doc, reviews);
+    final count = _effectiveReviewsCount(doc, reviews);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -914,7 +1114,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 16),
                 const SizedBox(width: 3),
                 Text(
-                  '${doc.rating} (${doc.reviews} reviews)',
+                  '$avgRating ($count reviews)',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
@@ -953,8 +1153,32 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           ),
         ),
         const SizedBox(height: 10),
-        Column(
+        if (_isLoadingReviews)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (reviews.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Text(
+              'No verified patient reviews yet.',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          )
+        else
+          Column(
           children: reviews.map((r) {
+            final starCount = ((r['rating'] as num?)?.toDouble() ?? 5.0).round();
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
@@ -1023,10 +1247,12 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   const SizedBox(height: 4),
                   Row(
                     children: List.generate(5, (starIdx) {
-                      return const Icon(
-                        Icons.star_rounded,
+                      return Icon(
+                        starIdx < starCount
+                            ? Icons.star_rounded
+                            : Icons.star_border_rounded,
                         size: 14,
-                        color: Color(0xFFF59E0B),
+                        color: const Color(0xFFF59E0B),
                       );
                     }),
                   ),

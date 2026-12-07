@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/supabase_service.dart';
 import '../../../models/doctor.dart';
 import 'booking_payment_screen.dart';
 
@@ -32,6 +33,18 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   final TextEditingController _phoneController =
       TextEditingController(text: '+92 301 4025346');
   final TextEditingController _reasonController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final defaults = SupabaseService.instance.currentUserDefaults();
+    if (defaults['fullName']!.isNotEmpty) {
+      _nameController.text = defaults['fullName']!;
+    }
+    if (defaults['phone']!.isNotEmpty) {
+      _phoneController.text = defaults['phone']!;
+    }
+  }
 
   @override
   void dispose() {
@@ -91,6 +104,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
           consultMode: widget.consultMode,
           selectedDate: widget.selectedDate,
           selectedSlot: widget.selectedSlot,
+          isForSelf: _isForSelf,
           patientName: name,
           patientAge: age,
           patientCnic: cnic,

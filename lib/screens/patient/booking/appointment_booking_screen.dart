@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/supabase_service.dart';
 import '../../../models/doctor.dart';
+import '../../../models/doctor_schedule.dart';
 import 'booking_details_screen.dart';
 
 class AppointmentBookingScreen extends StatefulWidget {
   final Doctor doctor;
   final String initialMode;
+  final DateTime? initialDate;
+  final String? initialSlot;
 
   const AppointmentBookingScreen({
     super.key,
     required this.doctor,
     this.initialMode = 'Teleconsultation',
+    this.initialDate,
+    this.initialSlot,
   });
 
   @override
@@ -21,40 +27,122 @@ class AppointmentBookingScreen extends StatefulWidget {
 class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
   late String _consultMode;
   late DateTime _selectedDate;
-  String _selectedSlot = '10:15 AM';
+  String _selectedSlot = '';
+  Set<String> _bookedSlots = {};
+  bool _isLoadingSlots = false;
+  late DoctorScheduleConfig _scheduleConfig;
 
   // Next 14 days generated dynamically
   late final List<DateTime> _daysList;
 
-  // 4 slots in 1 row per session
-  final Map<String, List<Map<String, dynamic>>> _slotGroups = {
-    'Morning Session': [
-      {'time': '09:30 AM', 'available': true},
-      {'time': '10:15 AM', 'available': true},
-      {'time': '11:00 AM', 'available': false},
-      {'time': '11:45 AM', 'available': true},
-    ],
-    'Afternoon Session': [
-      {'time': '02:00 PM', 'available': true},
-      {'time': '02:45 PM', 'available': true},
-      {'time': '03:30 PM', 'available': false},
-      {'time': '04:15 PM', 'available': true},
-    ],
-    'Evening Session': [
-      {'time': '05:30 PM', 'available': true},
-      {'time': '06:15 PM', 'available': true},
-      {'time': '07:00 PM', 'available': true},
-      {'time': '07:45 PM', 'available': false},
-    ],
-  };
+  DoctorModeSchedule get _activeModeSchedule =>
+      _scheduleConfig.forMode(_consultMode);
+
+  String get _effectiveFeeText {
+    if (widget.doctor.scheduleConfig == null &&
+        !SupabaseService.instance.isUuid(widget.doctor.id)) {
+      return widget.doctor.fee;
+    }
+    final fee = _scheduleConfig.feeForMode(_consultMode);
+    return fee > 0 ? Doctor.formatFeePkr(fee) : widget.doctor.fee;
+  }
+
+  int _parseDoctorDefaultFee() {
+    final digits = widget.doctor.fee.replaceAll(RegExp(r'[^0-9]'), '');
+    return int.tryParse(digits) ?? 2500;
+  }
 
   @override
   void initState() {
     super.initState();
     _consultMode = widget.initialMode;
+    _scheduleConfig = widget.doctor.scheduleConfig ??
+        DoctorScheduleConfig.defaults(defaultFee: _parseDoctorDefaultFee());
     final now = DateTime.now();
     _daysList = List.generate(14, (i) => now.add(Duration(days: i)));
-    _selectedDate = _daysList.first;
+    if (widget.initialDate != null) {
+      _selectedDate = _daysList.firstWhere(
+        (d) =>
+            d.year == widget.initialDate!.year &&
+            d.month == widget.initialDate!.month &&
+            d.day == widget.initialDate!.day,
+        orElse: () => _daysList.first,
+      );
+    } else {
+      _selectedDate = _daysList.firstWhere(
+        (d) => _activeModeSchedule.isWorkingDay(d),
+        orElse: () => _daysList.first,
+      );
+    }
+    final initialPref = widget.initialSlot;
+    final visible = _visibleSessionsFor(_selectedDate).values.expand((s) => s);
+    if (initialPref != null && visible.contains(initialPref)) {
+      _selectedSlot = initialPref;
+    } else {
+      _selectedSlot = _firstAvailableSlotFor(_selectedDate, _bookedSlots);
+    }
+    _loadBookedSlotsForDate(_selectedDate, refreshSchedule: true);
+  }
+
+  Map<String, List<String>> _visibleSessionsFor(DateTime date) {
+    return _activeModeSchedule.visibleGroupedOpenSlots(date);
+  }
+
+  String _firstAvailableSlotFor(DateTime date, Set<String> booked) {
+    final sessions = _visibleSessionsFor(date);
+    for (final slots in sessions.values) {
+      for (final t in slots) {
+        if (!booked.contains(t)) {
+          return t;
+        }
+      }
+    }
+    return '';
+  }
+
+  Future<void> _loadBookedSlotsForDate(
+    DateTime date, {
+    bool refreshSchedule = false,
+  }) async {
+    if (!SupabaseService.instance.isReady ||
+        !SupabaseService.instance.isUuid(widget.doctor.id)) {
+      return;
+    }
+    setState(() => _isLoadingSlots = true);
+    try {
+      final scheduleFuture = refreshSchedule
+          ? SupabaseService.instance.fetchDoctorScheduleConfig(
+              widget.doctor.id,
+              fallbackFee: _parseDoctorDefaultFee(),
+            )
+          : Future<DoctorScheduleConfig?>.value(null);
+      final bookedFuture = SupabaseService.instance.fetchBookedSlots(
+        doctorId: widget.doctor.id,
+        date: date,
+      );
+
+      final remoteSchedule = await scheduleFuture;
+      final booked = await bookedFuture;
+      if (!mounted) return;
+      setState(() {
+        if (remoteSchedule != null) {
+          _scheduleConfig = remoteSchedule;
+        }
+        _bookedSlots = booked;
+        final visibleAll = _visibleSessionsFor(date).values.expand((s) => s);
+        final currentValid = visibleAll.contains(_selectedSlot) &&
+            !_bookedSlots.contains(_selectedSlot);
+        if (!currentValid) {
+          _selectedSlot = _firstAvailableSlotFor(date, _bookedSlots);
+        }
+      });
+    } catch (_) {
+      // Keep current slots selectable if transient network check fails
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingSlots = false);
+      }
+    }
   }
 
   String _getWeekdayName(DateTime date) {
@@ -113,7 +201,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => BookingDetailsScreen(
-          doctor: widget.doctor,
+          doctor: widget.doctor.copyWith(fee: _effectiveFeeText),
           consultMode: _consultMode,
           selectedDate: _selectedDate,
           selectedSlot: _selectedSlot,
@@ -325,7 +413,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
               border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
             ),
             child: Text(
-              doc.fee,
+              _effectiveFeeText,
               style: const TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
@@ -365,7 +453,11 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
           return Expanded(
             child: InkWell(
               onTap: () {
-                setState(() => _consultMode = m['label'] as String);
+                setState(() {
+                  _consultMode = m['label'] as String;
+                  _selectedSlot =
+                      _firstAvailableSlotFor(_selectedDate, _bookedSlots);
+                });
               },
               borderRadius: BorderRadius.circular(10),
               child: AnimatedContainer(
@@ -465,7 +557,14 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                   date.day == _selectedDate.day;
 
               return InkWell(
-                onTap: () => setState(() => _selectedDate = date),
+                onTap: () {
+                  setState(() {
+                    _selectedDate = date;
+                    _bookedSlots = {};
+                    _selectedSlot = _firstAvailableSlotFor(date, _bookedSlots);
+                  });
+                  _loadBookedSlotsForDate(date);
+                },
                 borderRadius: BorderRadius.circular(14),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
@@ -537,13 +636,16 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
   // 4. TIME SLOTS (4 in 1 Row)
   // ==========================================
   Widget _buildSlotsSection() {
+    final isWorkingDay = _activeModeSchedule.isWorkingDay(_selectedDate);
+    final visibleSessions = _visibleSessionsFor(_selectedDate).entries.toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
+            const Text(
               'Select Time Slot',
               style: TextStyle(
                 fontSize: 15,
@@ -551,19 +653,58 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                 color: AppColors.textPrimary,
               ),
             ),
-            Text(
-              '30 min per slot',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textMuted,
+            if (_isLoadingSlots)
+              const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              Text(
+                '${_activeModeSchedule.slotDuration} min per slot',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textMuted,
+                ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 12),
 
-        // Session slots with 4 in 1 row grid
-        ..._slotGroups.entries.map((entry) {
+        if (visibleSessions.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.schedule_rounded,
+                  size: 18,
+                  color: AppColors.textMuted,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    isWorkingDay
+                        ? 'All slots for this date have passed. Please choose another date.'
+                        : 'Doctor is not scheduled for $_consultMode on this day. Please pick another working day.',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          // Session slots with 4 in 1 row grid
+          ...visibleSessions.map((entry) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: Column(
@@ -591,9 +732,8 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                   ),
                   itemCount: entry.value.length,
                   itemBuilder: (context, idx) {
-                    final slot = entry.value[idx];
-                    final String time = slot['time'] as String;
-                    final bool isAvailable = slot['available'] as bool;
+                    final String time = entry.value[idx];
+                    final bool isAvailable = !_bookedSlots.contains(time);
                     final isSelected = _selectedSlot == time && isAvailable;
 
                     return InkWell(
@@ -678,7 +818,9 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$dateStr • $_selectedSlot',
+                      _selectedSlot.isEmpty
+                          ? '$dateStr • No slots open'
+                          : '$dateStr • $_selectedSlot',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -700,7 +842,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    widget.doctor.fee,
+                    _effectiveFeeText,
                     style: const TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,
@@ -716,7 +858,8 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
             width: double.infinity,
             height: 48,
             child: ElevatedButton.icon(
-              onPressed: _navigateToBookingDetails,
+              onPressed:
+                  _selectedSlot.isEmpty ? null : _navigateToBookingDetails,
               icon: const Icon(Icons.arrow_forward_rounded, size: 18),
               label: const Text(
                 'Continue to Patient Details',

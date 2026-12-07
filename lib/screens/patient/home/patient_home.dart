@@ -2,6 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
 import '../../../core/mock_data.dart';
+import '../../../core/portal_registry.dart';
+import '../../../core/supabase_config.dart';
+import '../../../core/supabase_service.dart';
 import '../../../models/doctor.dart';
 import '../../../models/appointment.dart';
 import '../doctors/doctor_profile_screen.dart';
@@ -115,6 +118,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   void initState() {
     super.initState();
     _startBannerAutoSlider();
+    PortalRegistry.instance.loadVerifiedDoctors(forceRefresh: true);
   }
 
   void _startBannerAutoSlider() {
@@ -140,13 +144,15 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    Appointment? upcomingAppt;
-    try {
-      upcomingAppt = MockData.appointments.firstWhere(
-        (a) => a.status == 'Upcoming',
-      );
-    } catch (_) {
-      upcomingAppt = null;
+    final bool hasLiveAuth =
+        SupabaseService.instance.isReady && SupabaseConfig.client?.auth.currentUser != null;
+
+    Appointment? fallbackUpcoming() {
+      try {
+        return MockData.appointments.firstWhere((a) => a.status == 'Upcoming');
+      } catch (_) {
+        return null;
+      }
     }
 
     return Scaffold(
@@ -179,7 +185,23 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                     // ==========================================
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: _buildUpcomingAndPromoSlider(upcomingAppt),
+                      child: hasLiveAuth
+                          ? StreamBuilder<List<Appointment>>(
+                              stream: SupabaseService.instance
+                                  .streamPatientAppointments(),
+                              builder: (context, snapshot) {
+                                final list = snapshot.data ?? const <Appointment>[];
+                                final liveUpcoming = list
+                                    .where((a) => a.status == 'Upcoming')
+                                    .toList();
+                                return _buildUpcomingAndPromoSlider(
+                                  liveUpcoming.isNotEmpty
+                                      ? liveUpcoming.first
+                                      : null,
+                                );
+                              },
+                            )
+                          : _buildUpcomingAndPromoSlider(fallbackUpcoming()),
                     ),
                     const SizedBox(height: 20),
 
@@ -948,14 +970,37 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         const SizedBox(height: 12),
         SizedBox(
           height: 190,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: MockData.doctors.length,
-            itemBuilder: (context, index) {
-              final doc = MockData.doctors[index];
-              return _buildFavoriteDoctorCard(doc);
+          child: ListenableBuilder(
+            listenable: PortalRegistry.instance,
+            builder: (context, _) {
+              final doctors = SupabaseService.instance.isReady
+                  ? PortalRegistry.instance.verifiedDoctors
+                  : MockData.doctors;
+              if (PortalRegistry.instance.isLoadingVerifiedDoctors &&
+                  doctors.isEmpty) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (doctors.isEmpty) {
+                return const Center(
+                  child: Text(
+                    'No verified specialists available yet.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                );
+              }
+              return ListView.builder(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: doctors.length,
+                itemBuilder: (context, index) {
+                  final doc = doctors[index];
+                  return _buildFavoriteDoctorCard(doc);
+                },
+              );
             },
           ),
         ),

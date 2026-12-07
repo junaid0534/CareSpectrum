@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
 import '../../../core/mock_data.dart';
+import '../../../core/portal_registry.dart';
+import '../../../core/supabase_config.dart';
+import '../../../core/supabase_service.dart';
 import '../../../models/appointment.dart';
 import '../../../models/doctor.dart';
 import '../booking/appointment_booking_screen.dart';
@@ -40,12 +43,17 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
   }
 
   Doctor _findDoctorForAppointment(Appointment appt) {
-    return MockData.doctors.firstWhere(
+    final pool = [
+      ...PortalRegistry.instance.verifiedDoctors,
+      ...MockData.doctors,
+    ];
+    return pool.firstWhere(
       (d) =>
+          (appt.doctorId != null && d.id == appt.doctorId) ||
           d.name.toLowerCase() == appt.doctorName.toLowerCase() ||
           d.specialty.toLowerCase() == appt.specialty.toLowerCase(),
       orElse: () => Doctor(
-        id: appt.id,
+        id: appt.doctorId ?? appt.id,
         name: appt.doctorName,
         specialty: appt.specialty,
         hospital: appt.hospital,
@@ -61,6 +69,10 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
 
   void _openAppointmentSlip(Appointment appt) {
     final doctor = _findDoctorForAppointment(appt);
+    final defaults = SupabaseService.instance.currentUserDefaults();
+    final refId = appt.id.length >= 6
+        ? 'CS-${appt.id.substring(0, 6).toUpperCase()}'
+        : null;
 
     Navigator.push(
       context,
@@ -70,14 +82,22 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
           consultMode: appt.type == 'Teleconsult'
               ? 'Teleconsultation (Video Call)'
               : 'Hospital Visit',
-          selectedDate: DateTime.now(),
+          selectedDate: appt.rawDate ?? DateTime.now(),
           selectedSlot: appt.time,
-          patientName: 'Junaid',
-          patientAge: '24',
-          patientCnic: '35201-1234567-1',
-          patientPhone: '0301-4025346',
-          reasonForVisit: 'Routine Clinical Follow-up & Review',
-          paymentMethod: 'EasyPaisa',
+          patientName: appt.patientName ??
+              (defaults['fullName']!.isNotEmpty
+                  ? defaults['fullName']!
+                  : 'Patient'),
+          patientAge: appt.patientAge ?? '24',
+          patientCnic: appt.patientCnic ?? '—',
+          patientPhone: appt.patientPhone ??
+              (defaults['phone']!.isNotEmpty ? defaults['phone']! : '—'),
+          reasonForVisit:
+              appt.reasonForVisit ?? 'Routine Clinical Follow-up & Review',
+          paymentMethod: appt.paymentMethod ?? 'EasyPaisa',
+          bookingRef: refId,
+          tokenNumber: appt.tokenNumber,
+          status: appt.status,
         ),
       ),
     );
@@ -92,12 +112,33 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
     );
 
     if (updatedAppt != null) {
-      setState(() {
-        final idx = _appointmentList.indexWhere((a) => a.id == updatedAppt.id);
-        if (idx != -1) {
-          _appointmentList[idx] = updatedAppt;
+      if (SupabaseService.instance.isReady &&
+          SupabaseService.instance.isUuid(appt.id)) {
+        try {
+          await SupabaseService.instance.submitAppointmentReview(
+            appointmentId: appt.id,
+            rating: updatedAppt.patientRating ?? 5.0,
+            review: updatedAppt.patientReview ?? '',
+          );
+        } catch (e) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to submit review: $e'),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          return;
         }
-      });
+      } else {
+        setState(() {
+          final idx = _appointmentList.indexWhere((a) => a.id == updatedAppt.id);
+          if (idx != -1) {
+            _appointmentList[idx] = updatedAppt;
+          }
+        });
+      }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -340,30 +381,45 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                     const SizedBox(width: 12),
                     Expanded(
                       child: ElevatedButton(
-                        onPressed: () {
-                          setState(() {
-                            final idx = _appointmentList
-                                .indexWhere((a) => a.id == appt.id);
-                            if (idx != -1) {
-                              _appointmentList[idx] = Appointment(
-                                id: appt.id,
-                                doctorName: appt.doctorName,
-                                specialty: appt.specialty,
-                                hospital: appt.hospital,
-                                date: appt.date,
-                                time: appt.time,
+                        onPressed: () async {
+                          if (SupabaseService.instance.isReady &&
+                              SupabaseService.instance.isUuid(appt.id)) {
+                            try {
+                              await SupabaseService.instance
+                                  .updateAppointmentStatus(
+                                appointmentId: appt.id,
                                 status: 'Cancelled',
-                                type: appt.type,
-                                fee: appt.fee,
-                                doctorImageUrl: appt.doctorImageUrl,
-                                tokenNumber: appt.tokenNumber,
-                                isLiveNow: false,
                                 cancelReason: selectedReason,
+                                isLiveNow: false,
                               );
+                            } catch (e) {
+                              if (!mounted) return;
+                              ScaffoldMessenger.of(this.context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Cancel failed: $e'),
+                                  backgroundColor: AppColors.error,
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                              return;
                             }
-                          });
+                          } else {
+                            setState(() {
+                              final idx = _appointmentList
+                                  .indexWhere((a) => a.id == appt.id);
+                              if (idx != -1) {
+                                _appointmentList[idx] = appt.copyWith(
+                                  status: 'Cancelled',
+                                  isLiveNow: false,
+                                  cancelReason: selectedReason,
+                                );
+                              }
+                            });
+                          }
+                          if (!ctx.mounted) return;
                           Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(this.context).showSnackBar(
                             const SnackBar(
                               content: Text('Appointment has been cancelled.'),
                               backgroundColor: Color(0xFFEF4444),
@@ -413,12 +469,38 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final bool hasLiveAuth = SupabaseService.instance.isReady &&
+        SupabaseConfig.client?.auth.currentUser != null;
+
+    if (!hasLiveAuth) {
+      return _buildScaffold(
+        appointments: _appointmentList,
+        isLoading: false,
+      );
+    }
+
+    return StreamBuilder<List<Appointment>>(
+      stream: SupabaseService.instance.streamPatientAppointments(),
+      builder: (context, snapshot) {
+        final list = snapshot.data ?? const <Appointment>[];
+        final isLoading =
+            snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData;
+        return _buildScaffold(appointments: list, isLoading: isLoading);
+      },
+    );
+  }
+
+  Widget _buildScaffold({
+    required List<Appointment> appointments,
+    required bool isLoading,
+  }) {
     final upcomingCount =
-        _appointmentList.where((a) => a.status == 'Upcoming').length;
+        appointments.where((a) => a.status == 'Upcoming').length;
     final completedCount =
-        _appointmentList.where((a) => a.status == 'Completed').length;
+        appointments.where((a) => a.status == 'Completed').length;
     final cancelledCount =
-        _appointmentList.where((a) => a.status == 'Cancelled').length;
+        appointments.where((a) => a.status == 'Cancelled').length;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -457,37 +539,39 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
           ),
         ),
       ),
-      body: Column(
-        children: [
-          const SizedBox(height: 12),
-          // Clean Simple Filter Tabs (No Card Wrapper)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
               children: [
-                _buildFilterTab(0, 'Upcoming ($upcomingCount)'),
-                const SizedBox(width: 8),
-                _buildFilterTab(1, 'Completed ($completedCount)'),
-                const SizedBox(width: 8),
-                _buildFilterTab(2, 'Cancelled ($cancelledCount)'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
+                const SizedBox(height: 12),
+                // Clean Simple Filter Tabs (No Card Wrapper)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      _buildFilterTab(0, 'Upcoming ($upcomingCount)'),
+                      const SizedBox(width: 8),
+                      _buildFilterTab(1, 'Completed ($completedCount)'),
+                      const SizedBox(width: 8),
+                      _buildFilterTab(2, 'Cancelled ($cancelledCount)'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
 
-          // Tab views
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildAppointmentList('Upcoming'),
-                _buildAppointmentList('Completed'),
-                _buildAppointmentList('Cancelled'),
+                // Tab views
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildAppointmentList('Upcoming', appointments),
+                      _buildAppointmentList('Completed', appointments),
+                      _buildAppointmentList('Cancelled', appointments),
+                    ],
+                  ),
+                ),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -535,8 +619,8 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
     );
   }
 
-  Widget _buildAppointmentList(String status) {
-    final list = _appointmentList.where((a) => a.status == status).toList();
+  Widget _buildAppointmentList(String status, List<Appointment> appointments) {
+    final list = appointments.where((a) => a.status == status).toList();
 
     if (list.isEmpty) {
       return Center(
@@ -696,6 +780,26 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                     ],
                   ),
                 ),
+                if (appt.tokenNumber != null &&
+                    appt.tokenNumber!.isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Text(
+                      'Token ${appt.tokenNumber}',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
                 const Spacer(),
 
                 // Status Badge
@@ -870,54 +974,100 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
             ),
             const SizedBox(height: 12),
 
-            // Row 3: Schedule & Fee Box
+            // Row 3: Schedule, Fee & Payment Strip
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: AppColors.background,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: AppColors.border),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.calendar_today_rounded,
-                    size: 12,
-                    color: AppColors.primary,
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_rounded,
+                        size: 12,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        appt.date,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      const Icon(
+                        Icons.access_time_rounded,
+                        size: 12,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        appt.time,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        appt.fee,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 5),
-                  Text(
-                    appt.date,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
+                  if ((appt.paymentMethod != null &&
+                          appt.paymentMethod!.isNotEmpty) ||
+                      (appt.reasonForVisit != null &&
+                          appt.reasonForVisit!.isNotEmpty)) ...[
+                    const SizedBox(height: 6),
+                    const Divider(height: 1, color: AppColors.border),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        if (appt.reasonForVisit != null &&
+                            appt.reasonForVisit!.isNotEmpty)
+                          Expanded(
+                            child: Text(
+                              'Note: ${appt.reasonForVisit}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          )
+                        else
+                          const Spacer(),
+                        if (appt.paymentMethod != null &&
+                            appt.paymentMethod!.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            '${appt.paymentMethod} • ${appt.paymentStatus ?? 'Paid'}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: (appt.paymentStatus ?? 'Paid') == 'Paid'
+                                  ? const Color(0xFF047857)
+                                  : const Color(0xFFB45309),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Icon(
-                    Icons.access_time_rounded,
-                    size: 12,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    appt.time,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    appt.fee,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -999,33 +1149,75 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                 ),
             ],
 
-            // Row 5: Cancelled Reason
+            // Row 5: Cancelled Reason (Doctor vs Patient)
             if (isCancelled && appt.cancelReason != null) ...[
               const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFFECACA)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.info_rounded,
-                        size: 13, color: Color(0xFFDC2626)),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Reason: ${appt.cancelReason}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFFB91C1C),
-                        ),
-                      ),
+              Builder(
+                builder: (_) {
+                  final rawReason = appt.cancelReason!;
+                  final byDoctor =
+                      rawReason.toLowerCase().startsWith('cancelled by doctor:');
+                  final cleanReason = byDoctor
+                      ? rawReason
+                          .replaceFirst(
+                            RegExp(r'^cancelled by doctor:\s*', caseSensitive: false),
+                            '',
+                          )
+                          .trim()
+                      : rawReason;
+                  return Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
                     ),
-                  ],
-                ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 1),
+                          child: Icon(
+                            Icons.info_rounded,
+                            size: 14,
+                            color: Color(0xFFDC2626),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                byDoctor
+                                    ? 'Cancelled by Doctor'
+                                    : 'Cancellation Reason',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF991B1B),
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                cleanReason,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFFB91C1C),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ],
 
@@ -1223,29 +1415,51 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
               ),
             ]
             else
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    final doctor = _findDoctorForAppointment(appt);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => DoctorProfileScreen(doctor: doctor),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _openAppointmentSlip(appt),
+                      icon: const Icon(Icons.receipt_long_rounded, size: 13),
+                      label: const Text('View Details'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.refresh_rounded, size: 14),
-                  label: const Text('Re-Book Appointment'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
                     ),
-                    textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        final doctor = _findDoctorForAppointment(appt);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DoctorProfileScreen(doctor: doctor),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.refresh_rounded, size: 14),
+                      label: const Text('Re-Book Slot'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        elevation: 0,
+                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                ],
               ),
           ],
         ),

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/supabase_config.dart';
+import '../../../core/supabase_service.dart';
+import '../../../models/appointment.dart';
 import '../../../models/doctor.dart';
 import 'booking_slip_screen.dart';
 
@@ -8,6 +12,7 @@ class BookingPaymentScreen extends StatefulWidget {
   final String consultMode;
   final DateTime selectedDate;
   final String selectedSlot;
+  final bool isForSelf;
   final String patientName;
   final String patientAge;
   final String patientCnic;
@@ -20,6 +25,7 @@ class BookingPaymentScreen extends StatefulWidget {
     required this.consultMode,
     required this.selectedDate,
     required this.selectedSlot,
+    this.isForSelf = true,
     required this.patientName,
     required this.patientAge,
     required this.patientCnic,
@@ -33,6 +39,7 @@ class BookingPaymentScreen extends StatefulWidget {
 
 class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
   int _selectedMethodIndex = 0;
+  bool _isSubmitting = false;
   final TextEditingController _walletPhoneController =
       TextEditingController(text: '03014025346');
   final TextEditingController _cardNumberController =
@@ -292,9 +299,68 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
     super.dispose();
   }
 
-  void _confirmBooking() {
+  Future<void> _confirmBooking() async {
+    if (_isSubmitting) return;
     final selectedMethod =
         _paymentMethods[_selectedMethodIndex]['title'] as String;
+
+    setState(() => _isSubmitting = true);
+    Appointment? createdAppt;
+
+    try {
+      if (SupabaseService.instance.isReady &&
+          SupabaseConfig.client?.auth.currentUser != null &&
+          SupabaseService.instance.isUuid(widget.doctor.id)) {
+        createdAppt = await SupabaseService.instance.createAppointment(
+          doctor: widget.doctor,
+          consultMode: widget.consultMode,
+          selectedDate: widget.selectedDate,
+          selectedSlot: widget.selectedSlot,
+          isForSelf: widget.isForSelf,
+          patientName: widget.patientName,
+          patientAge: widget.patientAge,
+          patientCnic: widget.patientCnic,
+          patientPhone: widget.patientPhone,
+          reasonForVisit: widget.reasonForVisit,
+          paymentMethod: selectedMethod,
+        );
+      }
+    } on PostgrestException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      final isDuplicateSlot = e.code == '23505';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isDuplicateSlot
+                ? 'This slot was just booked by another patient. Please choose another time slot.'
+                : 'Could not save booking: ${e.message}',
+          ),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Booking failed: $e'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    final bookingRef = createdAppt != null && createdAppt.id.length >= 6
+        ? 'CS-${createdAppt.id.substring(0, 6).toUpperCase()}'
+        : null;
+
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -309,6 +375,8 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
           patientPhone: widget.patientPhone,
           reasonForVisit: widget.reasonForVisit,
           paymentMethod: selectedMethod,
+          bookingRef: bookingRef,
+          tokenNumber: createdAppt?.tokenNumber,
         ),
       ),
     );
@@ -625,7 +693,7 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
               width: double.infinity,
               height: 48,
               child: ElevatedButton(
-                onPressed: _confirmBooking,
+                onPressed: _isSubmitting ? null : _confirmBooking,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -634,13 +702,22 @@ class _BookingPaymentScreenState extends State<BookingPaymentScreen> {
                   ),
                   elevation: 0,
                 ),
-                child: const Text(
-                  'Confirm Booking',
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Confirm Booking',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
               ),
             ),
           ],
