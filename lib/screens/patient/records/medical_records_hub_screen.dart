@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/supabase_config.dart';
+import '../../../core/supabase_service.dart';
 import '../../../models/medical_record.dart';
 import 'category_records_screen.dart';
+import 'patient_prescriptions_screen.dart';
 import '../surgical/wound_scanner_screen.dart';
 import '../surgical/live_ot_tracker_screen.dart';
 import '../surgical/preop_readiness_screen.dart';
@@ -21,12 +25,91 @@ class MedicalRecordsHubScreen extends StatefulWidget {
 }
 
 class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
-  // Master list of patient clinical documents
+  // Master list of patient clinical documents (fallback when unauthenticated)
   late List<MedicalRecord> _records;
+  List<MedicalRecord> _liveRecords = [];
+  bool _isLoading = false;
+  String? _loadError;
+  StreamSubscription<List<MedicalRecord>>? _recordsSub;
+  String? _activeUserId;
+
+  bool get _hasLiveAuth =>
+      SupabaseService.instance.isReady &&
+      SupabaseConfig.client?.auth.currentUser != null;
 
   @override
   void initState() {
     super.initState();
+    _initMockRecords();
+    _syncLiveRecordsSubscription();
+  }
+
+  @override
+  void dispose() {
+    _recordsSub?.cancel();
+    super.dispose();
+  }
+
+  void _syncLiveRecordsSubscription() {
+    final currentUid = SupabaseConfig.client?.auth.currentUser?.id;
+    if (!_hasLiveAuth || currentUid == null) {
+      _recordsSub?.cancel();
+      _recordsSub = null;
+      _activeUserId = null;
+      return;
+    }
+    if (_activeUserId == currentUid && _recordsSub != null) return;
+
+    _activeUserId = currentUid;
+    _recordsSub?.cancel();
+    _loadInitialRecords();
+    _recordsSub = SupabaseService.instance.streamPatientMedicalRecords().listen(
+      (rows) {
+        if (!mounted) return;
+        setState(() {
+          _liveRecords = rows;
+          _isLoading = false;
+          _loadError = null;
+        });
+      },
+      onError: (e) {
+        if (!mounted) return;
+        setState(() {
+          _isLoading = false;
+          if (_liveRecords.isEmpty) {
+            _loadError = e.toString();
+          }
+        });
+      },
+    );
+  }
+
+  Future<void> _loadInitialRecords() async {
+    if (!_hasLiveAuth) return;
+    if (_liveRecords.isEmpty && mounted) {
+      setState(() {
+        _isLoading = true;
+        _loadError = null;
+      });
+    }
+    try {
+      final fetched = await SupabaseService.instance.fetchPatientMedicalRecords();
+      if (!mounted) return;
+      setState(() {
+        _liveRecords = fetched;
+        _isLoading = false;
+        _loadError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = e.toString();
+      });
+    }
+  }
+
+  void _initMockRecords() {
     _records = [
       const MedicalRecord(
         id: 'rec_1',
@@ -190,8 +273,11 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
     ];
   }
 
-  List<MedicalRecord> _getRecordsByCategory(String category) {
-    return _records.where((r) => r.category == category).toList();
+  List<MedicalRecord> _getRecordsByCategory(
+    String category,
+    List<MedicalRecord> source,
+  ) {
+    return source.where((r) => r.category == category).toList();
   }
 
   void _navigateToCategory({
@@ -199,8 +285,21 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
     required String categoryKey,
     required IconData icon,
     required Color color,
+    required List<MedicalRecord> source,
   }) {
-    final categoryRecords = _getRecordsByCategory(categoryKey);
+    final categoryRecords = _getRecordsByCategory(categoryKey, source);
+    if (categoryKey == 'Prescriptions') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PatientPrescriptionsScreen(
+            initialRecords: categoryRecords,
+          ),
+        ),
+      );
+      return;
+    }
+
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -514,7 +613,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
 
                   // Submit Button
                   ElevatedButton(
-                    onPressed: () {
+                    onPressed: () async {
                       final title = titleController.text.trim();
                       if (title.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -527,39 +626,73 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                         return;
                       }
 
-                      final newDoc = MedicalRecord(
-                        id: 'rec_${DateTime.now().millisecondsSinceEpoch}',
-                        title: title,
-                        category: selectedCategory,
-                        doctorOrLab: doctorController.text.trim().isEmpty
-                            ? 'CareSpectrum Health Network'
-                            : doctorController.text.trim(),
-                        date: 'Today, 16 Nov 2026',
-                        fileSize: '1.8 MB PDF',
-                        summary: summaryController.text.trim().isEmpty
-                            ? 'Patient uploaded clinical record'
-                            : summaryController.text.trim(),
-                        details: [
-                          'Uploaded via CareSpectrum Patient Mobile Portal',
-                          'Document verified and signed cryptographically',
-                          'Indexed into $selectedCategory vault',
-                        ],
-                      );
+                      final doctorOrLab = doctorController.text.trim().isEmpty
+                          ? 'CareSpectrum Health Network'
+                          : doctorController.text.trim();
+                      final summary = summaryController.text.trim().isEmpty
+                          ? 'Patient uploaded clinical record'
+                          : summaryController.text.trim();
+                      final details = [
+                        'Uploaded via CareSpectrum Patient Mobile Portal',
+                        'Document verified and indexed',
+                        'Indexed into $selectedCategory vault',
+                      ];
 
-                      setState(() {
-                        _records.insert(0, newDoc);
-                      });
+                      final hasLiveAuth = SupabaseService.instance.isReady &&
+                          SupabaseConfig.client?.auth.currentUser != null;
 
+                      if (hasLiveAuth) {
+                        try {
+                          await SupabaseService.instance.createPatientMedicalRecord(
+                            title: title,
+                            category: selectedCategory,
+                            doctorOrLab: doctorOrLab,
+                            summary: summary,
+                            details: details,
+                            fileSize: fileSelected ? '1.8 MB PDF' : 'Patient Entry',
+                          );
+                          await _loadInitialRecords();
+                        } catch (e) {
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            SnackBar(
+                              content: Text('Upload failed: $e'),
+                              backgroundColor: AppColors.error,
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                          return;
+                        }
+                      } else {
+                        final newDoc = MedicalRecord(
+                          id: 'rec_${DateTime.now().millisecondsSinceEpoch}',
+                          title: title,
+                          category: selectedCategory,
+                          doctorOrLab: doctorOrLab,
+                          date: SupabaseService.formatRecordDate(DateTime.now()),
+                          fileSize: '1.8 MB PDF',
+                          summary: summary,
+                          details: details,
+                        );
+                        setState(() {
+                          _records.insert(0, newDoc);
+                        });
+                      }
+
+                      if (!sheetCtx.mounted) return;
                       Navigator.pop(sheetCtx);
+                      if (!mounted) return;
 
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      ScaffoldMessenger.of(this.context).showSnackBar(
                         SnackBar(
                           content: Row(
                             children: [
                               const Icon(Icons.check_circle_rounded,
                                   color: Colors.white, size: 18),
                               const SizedBox(width: 8),
-                              Text('"$title" added to $selectedCategory'),
+                              Expanded(
+                                child: Text('"$title" added to $selectedCategory'),
+                              ),
                             ],
                           ),
                           backgroundColor: const Color(0xFF059669),
@@ -595,10 +728,25 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final prescriptionCount = _getRecordsByCategory('Prescriptions').length;
-    final labCount = _getRecordsByCategory('Lab Reports').length;
-    final surgicalCount = _getRecordsByCategory('Surgical').length;
-    final vitalsCount = _getRecordsByCategory('Vitals').length;
+    _syncLiveRecordsSubscription();
+    if (!_hasLiveAuth) {
+      return _buildHubScaffold(_records);
+    }
+    return _buildHubScaffold(
+      _liveRecords,
+      isLoading: _isLoading && _liveRecords.isEmpty,
+    );
+  }
+
+  Widget _buildHubScaffold(
+    List<MedicalRecord> records, {
+    bool isLoading = false,
+  }) {
+    final prescriptionCount =
+        _getRecordsByCategory('Prescriptions', records).length;
+    final labCount = _getRecordsByCategory('Lab Reports', records).length;
+    final surgicalCount = _getRecordsByCategory('Surgical', records).length;
+    final vitalsCount = _getRecordsByCategory('Vitals', records).length;
 
     final canPop =
         widget.showBackButton ?? (ModalRoute.of(context)?.canPop ?? false);
@@ -666,12 +814,53 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _loadInitialRecords,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_loadError != null) ...[
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFFECACA)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              color: Color(0xFFDC2626),
+                              size: 18,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Could not load records: $_loadError',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFF991B1B),
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _loadInitialRecords,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
             // 1. Clean, Minimal Typography Introduction (No Black Card)
             Container(
               width: double.infinity,
@@ -784,6 +973,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                   icon: Icons.medication_outlined,
                   iconColor: const Color(0xFF0284C7),
                   iconBgColor: const Color(0xFFEFF6FF),
+                  source: records,
                 ),
                 _buildSimpleCategoryItem(
                   title: 'Lab Reports',
@@ -792,6 +982,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                   icon: Icons.science_outlined,
                   iconColor: const Color(0xFF059669),
                   iconBgColor: const Color(0xFFECFDF5),
+                  source: records,
                 ),
                 _buildSimpleCategoryItem(
                   title: 'Surgical',
@@ -800,6 +991,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                   icon: Icons.medical_services_outlined,
                   iconColor: const Color(0xFFD97706),
                   iconBgColor: const Color(0xFFFFFBEB),
+                  source: records,
                 ),
                 _buildSimpleCategoryItem(
                   title: 'Vitals',
@@ -808,6 +1000,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
                   icon: Icons.monitor_heart_outlined,
                   iconColor: const Color(0xFFE11D48),
                   iconBgColor: const Color(0xFFFFF1F2),
+                  source: records,
                 ),
               ],
             ),
@@ -1103,6 +1296,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -1114,6 +1308,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
     required IconData icon,
     required Color iconColor,
     required Color iconBgColor,
+    required List<MedicalRecord> source,
   }) {
     return Expanded(
       child: InkWell(
@@ -1122,6 +1317,7 @@ class _MedicalRecordsHubScreenState extends State<MedicalRecordsHubScreen> {
           categoryKey: categoryKey,
           icon: icon,
           color: iconColor,
+          source: source,
         ),
         borderRadius: BorderRadius.circular(16),
         child: Padding(

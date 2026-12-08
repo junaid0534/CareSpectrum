@@ -7,6 +7,7 @@ import '../../../core/supabase_config.dart';
 import '../../../core/supabase_service.dart';
 import '../../../models/doctor.dart';
 import '../../../models/appointment.dart';
+import '../consultation/patient_video_consultation_screen.dart';
 import '../doctors/doctor_profile_screen.dart';
 import '../notifications/notifications_screen.dart';
 
@@ -550,22 +551,36 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
       );
     }
 
-    // Active Upcoming Appointment (Clickable entire card, no action buttons)
+    // Active Upcoming Appointment (Tap joins live call when doctor is online, else opens Appointments tab)
     return InkWell(
-      onTap: () => widget.onTabChange(1), // Switch to Appointments tab
+      onTap: () {
+        if (appt.isLiveNow) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => PatientVideoConsultationScreen(appointment: appt),
+            ),
+          );
+        } else {
+          widget.onTabChange(1);
+        }
+      },
       borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF0369A1), Color(0xFF0284C7)],
+          gradient: LinearGradient(
+            colors: appt.isLiveNow
+                ? const [Color(0xFF047857), Color(0xFF10B981)]
+                : const [Color(0xFF0369A1), Color(0xFF0284C7)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.28),
+              color: (appt.isLiveNow ? const Color(0xFF10B981) : AppColors.primary)
+                  .withValues(alpha: 0.28),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -590,17 +605,19 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                       Container(
                         width: 6,
                         height: 6,
-                        decoration: const BoxDecoration(
-                          color: AppColors.secondary,
+                        decoration: BoxDecoration(
+                          color: appt.isLiveNow ? Colors.white : AppColors.secondary,
                           shape: BoxShape.circle,
                         ),
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        'Upcoming ${appt.type}',
+                        appt.isLiveNow
+                            ? 'LIVE CALL • Tap to Join Now'
+                            : 'Upcoming ${appt.type}',
                         style: const TextStyle(
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
                       ),

@@ -1,10 +1,16 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../../core/supabase_config.dart';
+import '../../core/supabase_service.dart';
+import '../../models/appointment.dart';
 import 'home/patient_home.dart';
 import 'appointments/patient_appointments.dart';
 import 'doctors/patient_doctors.dart';
 import 'records/medical_records_hub_screen.dart';
 import 'profile/patient_profile.dart';
+import 'consultation/incoming_call_screen.dart';
+import 'consultation/patient_video_consultation_screen.dart';
 import 'ai_assistant/ai_assistant_screen.dart';
 import 'medication/medication_reminder_screen.dart';
 import 'surgical/wound_scanner_screen.dart';
@@ -26,11 +32,72 @@ class PatientShell extends StatefulWidget {
 class _PatientShellState extends State<PatientShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late int _currentIndex;
+  StreamSubscription<List<Appointment>>? _callListenerSub;
+  final Set<String> _dismissedCallIds = {};
+  String? _activeIncomingCallId;
+  Appointment? _liveCallBannerAppt;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _startIncomingCallListener();
+  }
+
+  void _startIncomingCallListener() {
+    if (!SupabaseService.instance.isReady ||
+        SupabaseConfig.client?.auth.currentUser == null) {
+      return;
+    }
+    _callListenerSub =
+        SupabaseService.instance.streamPatientAppointments().listen((list) {
+      if (!mounted) return;
+
+      // Reset dismissed state for calls that stopped ringing
+      final activeIds = list
+          .where((a) => a.status == 'Upcoming' && a.isLiveNow)
+          .map((a) => a.id)
+          .toSet();
+      _dismissedCallIds.removeWhere((id) => !activeIds.contains(id));
+
+      final liveAppt = list
+          .where((a) => a.status == 'Upcoming' && a.isLiveNow)
+          .cast<Appointment?>()
+          .firstWhere((_) => true, orElse: () => null);
+
+      setState(() {
+        _liveCallBannerAppt = liveAppt;
+      });
+
+      if (liveAppt != null &&
+          _activeIncomingCallId != liveAppt.id &&
+          !_dismissedCallIds.contains(liveAppt.id)) {
+        _presentIncomingCall(liveAppt);
+      }
+    });
+  }
+
+  Future<void> _presentIncomingCall(Appointment appt) async {
+    _activeIncomingCallId = appt.id;
+    final result = await Navigator.of(context, rootNavigator: true).push<String>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => IncomingCallScreen(appointment: appt),
+      ),
+    );
+    if (!mounted) return;
+    _activeIncomingCallId = null;
+    if (result != 'ended') {
+      setState(() {
+        _dismissedCallIds.add(appt.id);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _callListenerSub?.cancel();
+    super.dispose();
   }
 
   void _onTabTapped(int index) {
@@ -55,9 +122,79 @@ class _PatientShellState extends State<PatientShell> {
     return Scaffold(
       key: _scaffoldKey,
       drawer: _buildDrawer(context),
-      body: IndexedStack(
-        index: _currentIndex,
-        children: screens,
+      body: Column(
+        children: [
+          if (_liveCallBannerAppt != null)
+            Material(
+              color: const Color(0xFF047857),
+              child: SafeArea(
+                bottom: false,
+                child: InkWell(
+                  onTap: () {
+                    final appt = _liveCallBannerAppt!;
+                    Navigator.of(context, rootNavigator: true).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            PatientVideoConsultationScreen(appointment: appt),
+                      ),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.videocam_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${_liveCallBannerAppt!.doctorName} is calling • Tap to Join',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Text(
+                            'Pick Up',
+                            style: TextStyle(
+                              color: Color(0xFF047857),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          Expanded(
+            child: IndexedStack(
+              index: _currentIndex,
+              children: screens,
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(

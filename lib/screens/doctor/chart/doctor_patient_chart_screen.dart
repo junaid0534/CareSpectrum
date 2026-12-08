@@ -5,6 +5,8 @@ import 'doctor_add_clinical_note_screen.dart';
 import '../prescription/doctor_prescription_screen.dart';
 
 class DoctorPatientChartScreen extends StatefulWidget {
+  final String? appointmentId;
+  final String? patientId;
   final String patientName;
   final String patientAgeGender;
   final String mrn;
@@ -14,6 +16,8 @@ class DoctorPatientChartScreen extends StatefulWidget {
 
   const DoctorPatientChartScreen({
     super.key,
+    this.appointmentId,
+    this.patientId,
     this.patientName = 'Junaid Tariq',
     this.patientAgeGender = '24 Y • Male',
     this.mrn = '#CS-89241',
@@ -723,6 +727,8 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                   context,
                   MaterialPageRoute(
                     builder: (_) => DoctorPrescriptionScreen(
+                      appointmentId: widget.appointmentId,
+                      patientId: widget.patientId,
                       patientName: widget.patientName,
                       patientAgeGender: widget.patientAgeGender,
                       mrn: widget.mrn,
@@ -940,10 +946,12 @@ class _DoctorPatientChartScreenState extends State<DoctorPatientChartScreen> {
                     context,
                     MaterialPageRoute(
                       builder: (_) => DoctorVideoConsultationScreen(
+                        appointmentId: widget.appointmentId,
+                        patientId: widget.patientId,
                         patientName: widget.patientName,
                         patientAgeGender: widget.patientAgeGender,
                         clinicalNote: widget.diagnosis,
-                        tokenNumber: 'Token #03',
+                        tokenNumber: widget.mrn,
                         initials: widget.patientName.split(' ').map((n) => n.isNotEmpty ? n[0] : '').take(2).join(),
                       ),
                     ),

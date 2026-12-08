@@ -8,6 +8,7 @@ import '../../../models/appointment.dart';
 import '../../../models/doctor.dart';
 import '../booking/appointment_booking_screen.dart';
 import '../booking/booking_slip_screen.dart';
+import '../consultation/patient_video_consultation_screen.dart';
 import '../doctors/doctor_profile_screen.dart';
 import 'doctor_review_screen.dart';
 
@@ -1270,11 +1271,12 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                  'Connecting live session with ${appt.doctorName}...'),
-                              backgroundColor: const Color(0xFF10B981),
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => PatientVideoConsultationScreen(
+                                appointment: appt,
+                              ),
                             ),
                           );
                         },

@@ -9,6 +9,7 @@ class MedicationReminder {
   final int colorValue;
   final int stockLeft;
   final int totalStock;
+  final String? sourceRecordId;
   bool isTaken;
   String? takenTime;
 
@@ -23,9 +24,28 @@ class MedicationReminder {
     required this.colorValue,
     this.stockLeft = 20,
     this.totalStock = 30,
+    this.sourceRecordId,
     this.isTaken = false,
     this.takenTime,
   });
+
+  factory MedicationReminder.fromSupabase(Map<String, dynamic> row) {
+    return MedicationReminder(
+      id: (row['id'] ?? '').toString(),
+      name: (row['name'] as String? ?? 'Medicine').trim(),
+      type: (row['type'] as String? ?? 'Tablet').trim(),
+      dosage: (row['dosage'] as String? ?? '1 Tablet').trim(),
+      time: (row['dose_time'] as String? ?? '08:00 AM').trim(),
+      timeOfDay: (row['time_of_day'] as String? ?? 'Morning').trim(),
+      mealInstruction: (row['meal_instruction'] as String? ?? 'After Food').trim(),
+      colorValue: (row['color_value'] as num?)?.toInt() ?? 0xFF0284C7,
+      stockLeft: (row['stock_left'] as num?)?.toInt() ?? 14,
+      totalStock: (row['total_stock'] as num?)?.toInt() ?? 14,
+      sourceRecordId: row['source_record_id']?.toString(),
+      isTaken: row['is_taken'] == true,
+      takenTime: row['taken_time']?.toString(),
+    );
+  }
 
   MedicationReminder copyWith({
     String? id,
@@ -38,6 +58,7 @@ class MedicationReminder {
     int? colorValue,
     int? stockLeft,
     int? totalStock,
+    String? sourceRecordId,
     bool? isTaken,
     String? takenTime,
   }) {
@@ -52,6 +73,7 @@ class MedicationReminder {
       colorValue: colorValue ?? this.colorValue,
       stockLeft: stockLeft ?? this.stockLeft,
       totalStock: totalStock ?? this.totalStock,
+      sourceRecordId: sourceRecordId ?? this.sourceRecordId,
       isTaken: isTaken ?? this.isTaken,
       takenTime: takenTime ?? this.takenTime,
     );

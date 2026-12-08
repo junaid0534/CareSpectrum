@@ -148,6 +148,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
               : 'CareSpectrum Patient';
       return {
         'id': appt.id,
+        'patientId': appt.patientId,
         'name': pName,
         'ageGender': '$ageStr • $phoneStr',
         'phone': (appt.patientPhone != null && appt.patientPhone!.isNotEmpty)
@@ -983,6 +984,8 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                                 context,
                                 MaterialPageRoute(
                                   builder: (_) => DoctorVideoConsultationScreen(
+                                    appointmentId: b['id']?.toString(),
+                                    patientId: b['patientId']?.toString(),
                                     patientName: b['name'],
                                     patientAgeGender: b['ageGender'],
                                     clinicalNote: b['case'],
@@ -1025,6 +1028,8 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                                 context,
                                 MaterialPageRoute(
                                   builder: (_) => DoctorVideoConsultationScreen(
+                                    appointmentId: b['id']?.toString(),
+                                    patientId: b['patientId']?.toString(),
                                     patientName: b['name'],
                                     patientAgeGender: b['ageGender'],
                                     clinicalNote: b['case'],
@@ -1361,6 +1366,8 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                                 context,
                                 MaterialPageRoute(
                                   builder: (_) => DoctorPatientChartScreen(
+                                    appointmentId: b['id']?.toString(),
+                                    patientId: b['patientId']?.toString(),
                                     patientName:
                                         (b['name'] ?? 'Patient').toString(),
                                     patientAgeGender:

@@ -2,6 +2,7 @@ import 'doctor.dart';
 
 class Appointment {
   final String id;
+  final String? patientId;
   final String? doctorId;
   final String doctorName;
   final String specialty;
@@ -29,6 +30,7 @@ class Appointment {
 
   const Appointment({
     required this.id,
+    this.patientId,
     this.doctorId,
     required this.doctorName,
     required this.specialty,
@@ -72,6 +74,7 @@ class Appointment {
 
     return Appointment(
       id: (row['id'] ?? '').toString(),
+      patientId: row['patient_id']?.toString(),
       doctorId: row['doctor_id']?.toString(),
       doctorName: (row['doctor_name'] as String? ?? 'Doctor').trim(),
       specialty: (row['specialty'] as String? ?? 'Specialist').trim(),
@@ -120,6 +123,7 @@ class Appointment {
 
   Appointment copyWith({
     String? id,
+    String? patientId,
     String? doctorId,
     String? doctorName,
     String? specialty,
@@ -147,6 +151,7 @@ class Appointment {
   }) {
     return Appointment(
       id: id ?? this.id,
+      patientId: patientId ?? this.patientId,
       doctorId: doctorId ?? this.doctorId,
       doctorName: doctorName ?? this.doctorName,
       specialty: specialty ?? this.specialty,

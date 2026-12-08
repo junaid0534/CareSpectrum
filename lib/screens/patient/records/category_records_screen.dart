@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/supabase_config.dart';
+import '../../../core/supabase_service.dart';
 import '../../../models/medical_record.dart';
 import 'medical_record_detail_screen.dart';
 
@@ -25,17 +28,53 @@ class CategoryRecordsScreen extends StatefulWidget {
 
 class _CategoryRecordsScreenState extends State<CategoryRecordsScreen> {
   final TextEditingController _searchController = TextEditingController();
+  late List<MedicalRecord> _records;
+  StreamSubscription<List<MedicalRecord>>? _recordsSub;
+
+  bool get _hasLiveAuth =>
+      SupabaseService.instance.isReady &&
+      SupabaseConfig.client?.auth.currentUser != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _records = List<MedicalRecord>.from(widget.records);
+    if (_hasLiveAuth) {
+      _refreshCategoryRecords();
+      _recordsSub = SupabaseService.instance.streamPatientMedicalRecords().listen(
+        (all) {
+          if (!mounted) return;
+          setState(() {
+            _records =
+                all.where((r) => r.category == widget.categoryKey).toList();
+          });
+        },
+      );
+    }
+  }
+
+  Future<void> _refreshCategoryRecords() async {
+    if (!_hasLiveAuth) return;
+    try {
+      final all = await SupabaseService.instance.fetchPatientMedicalRecords();
+      if (!mounted) return;
+      setState(() {
+        _records = all.where((r) => r.category == widget.categoryKey).toList();
+      });
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
+    _recordsSub?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   List<MedicalRecord> _getFilteredRecords() {
     final query = _searchController.text.toLowerCase().trim();
-    if (query.isEmpty) return widget.records;
-    return widget.records.where((r) {
+    if (query.isEmpty) return _records;
+    return _records.where((r) {
       return r.title.toLowerCase().contains(query) ||
           r.doctorOrLab.toLowerCase().contains(query) ||
           r.summary.toLowerCase().contains(query);

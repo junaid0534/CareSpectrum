@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/supabase_config.dart';
+import '../../../core/supabase_service.dart';
 import '../../../models/medication_reminder_model.dart';
 
 class MedicationReminderScreen extends StatefulWidget {
@@ -25,10 +28,77 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
   ];
 
   late List<MedicationReminder> _medications;
+  List<MedicationReminder> _liveMedications = [];
+  bool _isLoading = false;
+  String? _loadError;
+  StreamSubscription<List<MedicationReminder>>? _sub;
+
+  bool get _hasLiveAuth =>
+      SupabaseService.instance.isReady &&
+      SupabaseConfig.client?.auth.currentUser != null;
+
+  List<MedicationReminder> get _activeList =>
+      _hasLiveAuth ? _liveMedications : _medications;
 
   @override
   void initState() {
     super.initState();
+    _initMockMedications();
+    if (_hasLiveAuth) {
+      _refreshReminders();
+      _sub = SupabaseService.instance.streamPatientMedicationReminders().listen(
+        (rows) {
+          if (!mounted) return;
+          setState(() {
+            _liveMedications = rows;
+            _isLoading = false;
+            _loadError = null;
+          });
+        },
+        onError: (e) {
+          if (!mounted) return;
+          setState(() {
+            _isLoading = false;
+            if (_liveMedications.isEmpty) _loadError = e.toString();
+          });
+        },
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshReminders() async {
+    if (!_hasLiveAuth) return;
+    if (_liveMedications.isEmpty && mounted) {
+      setState(() {
+        _isLoading = true;
+        _loadError = null;
+      });
+    }
+    try {
+      final list =
+          await SupabaseService.instance.fetchPatientMedicationReminders();
+      if (!mounted) return;
+      setState(() {
+        _liveMedications = list;
+        _isLoading = false;
+        _loadError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = e.toString();
+      });
+    }
+  }
+
+  void _initMockMedications() {
     _medications = [
       MedicationReminder(
         id: 'med_1',
@@ -88,27 +158,78 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
     ];
   }
 
-  int get _takenCount => _medications.where((m) => m.isTaken).length;
-  int get _totalCount => _medications.length;
+  int get _takenCount => _activeList.where((m) => m.isTaken).length;
+  int get _totalCount => _activeList.length;
   double get _progress => _totalCount == 0 ? 0 : _takenCount / _totalCount;
 
   List<MedicationReminder> get _filteredMedications {
-    if (_selectedFilter == 'All') return _medications;
-    return _medications.where((m) => m.timeOfDay == _selectedFilter).toList();
+    if (_selectedFilter == 'All') return _activeList;
+    return _activeList.where((m) => m.timeOfDay == _selectedFilter).toList();
   }
 
-  void _toggleMedication(String id) {
-    setState(() {
-      final index = _medications.indexWhere((m) => m.id == id);
-      if (index != -1) {
-        final current = _medications[index];
-        final nowTaken = !current.isTaken;
-        _medications[index] = current.copyWith(
+  Future<void> _toggleMedication(MedicationReminder med) async {
+    final nowTaken = !med.isTaken;
+    final nextStock = nowTaken
+        ? (med.stockLeft > 0 ? med.stockLeft - 1 : 0)
+        : med.stockLeft + 1;
+    final nowLabel = nowTaken ? 'Taken today' : null;
+
+    if (_hasLiveAuth && SupabaseService.instance.isUuid(med.id)) {
+      setState(() {
+        final idx = _liveMedications.indexWhere((m) => m.id == med.id);
+        if (idx != -1) {
+          _liveMedications[idx] = med.copyWith(
+            isTaken: nowTaken,
+            stockLeft: nextStock,
+            takenTime: nowLabel,
+          );
+        }
+      });
+      try {
+        await SupabaseService.instance.toggleMedicationReminderTaken(
+          reminderId: med.id,
           isTaken: nowTaken,
-          takenTime: nowTaken ? 'Just now' : null,
+          stockLeft: nextStock,
+          takenTime: nowLabel,
+        );
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not update dose: $e'),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
+
+    setState(() {
+      final index = _medications.indexWhere((m) => m.id == med.id);
+      if (index != -1) {
+        _medications[index] = med.copyWith(
+          isTaken: nowTaken,
+          stockLeft: nextStock,
+          takenTime: nowLabel,
         );
       }
     });
+  }
+
+  Future<void> _deleteReminder(MedicationReminder med) async {
+    if (_hasLiveAuth && SupabaseService.instance.isUuid(med.id)) {
+      setState(() {
+        _liveMedications.removeWhere((m) => m.id == med.id);
+      });
+      try {
+        await SupabaseService.instance.deleteMedicationReminder(med.id);
+      } catch (_) {}
+    } else {
+      setState(() {
+        _medications.removeWhere((m) => m.id == med.id);
+      });
+    }
   }
 
   void _showAddMedicationSheet() {
@@ -300,7 +421,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
 
               // Save Button
               ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   final name = nameCtrl.text.trim();
                   if (name.isEmpty) return;
 
@@ -319,24 +440,53 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                       defaultTime = '09:30 PM';
                   }
 
-                  setState(() {
-                    _medications.add(
-                      MedicationReminder(
-                        id: 'med_${DateTime.now().millisecondsSinceEpoch}',
+                  final dosageText = dosageCtrl.text.trim().isEmpty
+                      ? '1 Tablet'
+                      : dosageCtrl.text.trim();
+
+                  if (_hasLiveAuth) {
+                    try {
+                      await SupabaseService.instance.createMedicationReminder(
                         name: name,
                         type: 'Tablet',
-                        dosage: dosageCtrl.text.trim().isEmpty ? '1 tab' : dosageCtrl.text.trim(),
-                        time: defaultTime,
+                        dosage: dosageText,
+                        doseTime: defaultTime,
                         timeOfDay: selectedPeriod,
                         mealInstruction: selectedMeal,
-                        colorValue: 0xFF0284C7,
-                        stockLeft: 14,
-                        totalStock: 30,
-                        isTaken: false,
-                      ),
-                    );
-                  });
+                      );
+                      await _refreshReminders();
+                    } catch (e) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(this.context).showSnackBar(
+                        SnackBar(
+                          content: Text('Failed to save reminder: $e'),
+                          backgroundColor: AppColors.error,
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                      return;
+                    }
+                  } else {
+                    setState(() {
+                      _medications.add(
+                        MedicationReminder(
+                          id: 'med_${DateTime.now().millisecondsSinceEpoch}',
+                          name: name,
+                          type: 'Tablet',
+                          dosage: dosageText,
+                          time: defaultTime,
+                          timeOfDay: selectedPeriod,
+                          mealInstruction: selectedMeal,
+                          colorValue: 0xFF0284C7,
+                          stockLeft: 14,
+                          totalStock: 30,
+                          isTaken: false,
+                        ),
+                      );
+                    });
+                  }
 
+                  if (!ctx.mounted) return;
                   Navigator.pop(ctx);
                 },
                 style: ElevatedButton.styleFrom(
@@ -422,35 +572,78 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 1. Horizontal Weekly Calendar Strip
-            _buildWeekCalendarStrip(),
+      body: _isLoading && _activeList.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _refreshReminders,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_loadError != null)
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFFECACA)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              size: 16,
+                              color: Color(0xFFDC2626),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Could not load reminders: $_loadError',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF991B1B),
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _refreshReminders,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
 
-            const SizedBox(height: 12),
+                    // 1. Horizontal Weekly Calendar Strip
+                    _buildWeekCalendarStrip(),
 
-            // 2. Daily Adherence Progress Hero Card
-            _buildAdherenceCard(),
+                    const SizedBox(height: 12),
 
-            const SizedBox(height: 14),
+                    // 2. Daily Adherence Progress Hero Card
+                    _buildAdherenceCard(),
 
-            // 3. Time Filter Chips
-            _buildFilterRow(),
+                    const SizedBox(height: 14),
 
-            const SizedBox(height: 10),
+                    // 3. Time Filter Chips
+                    _buildFilterRow(),
 
-            // 4. Medications List
-            if (_filteredMedications.isEmpty)
-              _buildEmptyState()
-            else
-              ..._filteredMedications.map((med) => _buildMedicationCard(med)),
-          ],
-        ),
-      ),
+                    const SizedBox(height: 10),
+
+                    // 4. Medications List
+                    if (_filteredMedications.isEmpty)
+                      _buildEmptyState()
+                    else
+                      ..._filteredMedications
+                          .map((med) => _buildMedicationCard(med)),
+                  ],
+                ),
+              ),
+            ),
     );
   }
 
@@ -626,13 +819,22 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _takenCount == _totalCount
-                      ? 'All done for today! 🎉'
-                      : 'Next: Panadol Extra at 09:30 PM',
+                  _totalCount == 0
+                      ? 'No doses scheduled yet'
+                      : (_takenCount == _totalCount
+                          ? 'All done for today! 🎉'
+                          : () {
+                              final next = _activeList
+                                  .where((m) => !m.isTaken)
+                                  .first;
+                              return 'Next: ${next.name} at ${next.time}';
+                            }()),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
-                    color: _takenCount == _totalCount
+                    color: (_totalCount > 0 && _takenCount == _totalCount)
                         ? const Color(0xFF047857)
                         : AppColors.textSecondary,
                   ),
@@ -646,7 +848,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
   }
 
   Widget _buildFilterRow() {
-    final filters = ['All', 'Morning', 'Afternoon', 'Night'];
+    final filters = ['All', 'Morning', 'Afternoon', 'Evening', 'Night'];
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -730,15 +932,42 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        med.name,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              med.name,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (med.sourceRecordId != null) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEFF6FF),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: const Text(
+                                'E-Rx',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0284C7),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     if (isLowStock && !med.isTaken)
@@ -809,9 +1038,9 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
           ),
           const SizedBox(width: 10),
 
-          // Action Button: Take / Taken
+          // Action Button: Take / Taken + Remove
           InkWell(
-            onTap: () => _toggleMedication(med.id),
+            onTap: () => _toggleMedication(med),
             borderRadius: BorderRadius.circular(20),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
@@ -852,6 +1081,19 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          InkWell(
+            onTap: () => _deleteReminder(med),
+            borderRadius: BorderRadius.circular(8),
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child: Icon(
+                Icons.close_rounded,
+                size: 15,
+                color: AppColors.textMuted,
               ),
             ),
           ),

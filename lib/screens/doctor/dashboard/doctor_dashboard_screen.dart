@@ -783,6 +783,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     ? const Color(0xFFD97706)
                     : const Color(0xFF10B981));
             return _buildQueueItem(
+              appt: appt,
               token: appt.tokenNumber ?? '#01',
               name: appt.patientName ?? 'Patient',
               time: '${appt.date} • ${appt.time}',
@@ -812,6 +813,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => DoctorPatientChartScreen(
+          appointmentId: appt.id,
+          patientId: appt.patientId,
           patientName: name,
           patientAgeGender: '$ageLabel • CareSpectrum',
           mrn: appt.id.length >= 6
@@ -835,6 +838,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => DoctorVideoConsultationScreen(
+          appointmentId: appt.id,
+          patientId: appt.patientId,
           patientName: name,
           patientAgeGender: '$ageLabel • ${appt.patientPhone ?? "Patient"}',
           clinicalNote: appt.reasonForVisit ?? 'Scheduled Consultation',
@@ -1134,6 +1139,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   // QUEUE ITEM (Clean & Simple)
   // ==========================================
   Widget _buildQueueItem({
+    required Appointment appt,
     required String token,
     required String name,
     required String time,
@@ -1145,25 +1151,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     return InkWell(
       onTap: () {
         if (isVideo) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => DoctorVideoConsultationScreen(
-                patientName: name,
-                patientAgeGender: '30 Y • Female',
-                clinicalNote: 'Scheduled Teleconsultation',
-                tokenNumber: 'Token $token',
-                initials: name.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join(),
-              ),
-            ),
-          );
+          _openVideoCall(appt);
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Opening $name ($token) clinical profile...'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
+          _openPatientChart(appt);
         }
       },
       borderRadius: BorderRadius.circular(14),

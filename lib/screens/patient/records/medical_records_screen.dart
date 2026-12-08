@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/supabase_config.dart';
+import '../../../core/supabase_service.dart';
 import '../../../models/medical_record.dart';
 
 class MedicalRecordsScreen extends StatefulWidget {
@@ -11,6 +14,83 @@ class MedicalRecordsScreen extends StatefulWidget {
 
 class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
   String _selectedCategory = 'All';
+  List<MedicalRecord> _liveRecords = [];
+  bool _isLoading = false;
+  String? _loadError;
+  StreamSubscription<List<MedicalRecord>>? _recordsSub;
+  String? _activeUserId;
+
+  bool get _hasLiveAuth =>
+      SupabaseService.instance.isReady &&
+      SupabaseConfig.client?.auth.currentUser != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncLiveRecordsSubscription();
+  }
+
+  @override
+  void dispose() {
+    _recordsSub?.cancel();
+    super.dispose();
+  }
+
+  void _syncLiveRecordsSubscription() {
+    final currentUid = SupabaseConfig.client?.auth.currentUser?.id;
+    if (!_hasLiveAuth || currentUid == null) {
+      _recordsSub?.cancel();
+      _recordsSub = null;
+      _activeUserId = null;
+      return;
+    }
+    if (_activeUserId == currentUid && _recordsSub != null) return;
+    _activeUserId = currentUid;
+    _recordsSub?.cancel();
+    _loadInitialRecords();
+    _recordsSub = SupabaseService.instance.streamPatientMedicalRecords().listen(
+      (rows) {
+        if (!mounted) return;
+        setState(() {
+          _liveRecords = rows;
+          _isLoading = false;
+          _loadError = null;
+        });
+      },
+      onError: (e) {
+        if (!mounted) return;
+        setState(() {
+          _isLoading = false;
+          if (_liveRecords.isEmpty) _loadError = e.toString();
+        });
+      },
+    );
+  }
+
+  Future<void> _loadInitialRecords() async {
+    if (!_hasLiveAuth) return;
+    if (_liveRecords.isEmpty && mounted) {
+      setState(() {
+        _isLoading = true;
+        _loadError = null;
+      });
+    }
+    try {
+      final fetched = await SupabaseService.instance.fetchPatientMedicalRecords();
+      if (!mounted) return;
+      setState(() {
+        _liveRecords = fetched;
+        _isLoading = false;
+        _loadError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = e.toString();
+      });
+    }
+  }
 
   final List<String> _categories = [
     'All',
@@ -110,9 +190,9 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
     ),
   ];
 
-  List<MedicalRecord> _getFilteredRecords() {
-    if (_selectedCategory == 'All') return _records;
-    return _records.where((r) => r.category == _selectedCategory).toList();
+  List<MedicalRecord> _getFilteredRecords(List<MedicalRecord> source) {
+    if (_selectedCategory == 'All') return source;
+    return source.where((r) => r.category == _selectedCategory).toList();
   }
 
   void _showDocumentPreview(MedicalRecord record) {
@@ -532,7 +612,21 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = _getFilteredRecords();
+    _syncLiveRecordsSubscription();
+    if (!_hasLiveAuth) {
+      return _buildRecordsScaffold(_records);
+    }
+    return _buildRecordsScaffold(
+      _liveRecords,
+      isLoading: _isLoading && _liveRecords.isEmpty,
+    );
+  }
+
+  Widget _buildRecordsScaffold(
+    List<MedicalRecord> source, {
+    bool isLoading = false,
+  }) {
+    final filtered = _getFilteredRecords(source);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -593,8 +687,37 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
           ),
         ),
       ),
-      body: Column(
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
         children: [
+          if (_loadError != null)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFECACA)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.error_outline_rounded, size: 16, color: Color(0xFFDC2626)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Failed to load records: $_loadError',
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF991B1B)),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _loadInitialRecords,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 12),
 
           // Clean Filter Pills (Simple, no card wrapper)
@@ -610,8 +733,8 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                 final cat = _categories[index];
                 final isSelected = _selectedCategory == cat;
                 final count = cat == 'All'
-                    ? _records.length
-                    : _records.where((r) => r.category == cat).length;
+                    ? source.length
+                    : source.where((r) => r.category == cat).length;
 
                 return InkWell(
                   onTap: () => setState(() => _selectedCategory = cat),
