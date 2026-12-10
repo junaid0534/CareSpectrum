@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/chat_service.dart';
 import '../../../core/mock_data.dart';
 import '../../../core/portal_registry.dart';
 import '../../../core/supabase_config.dart';
 import '../../../core/supabase_service.dart';
 import '../../../models/appointment.dart';
 import '../../../models/doctor.dart';
+import '../../../widgets/shimmer_skeleton.dart';
+import '../../chat/chat_room_screen.dart';
 import '../booking/appointment_booking_screen.dart';
 import '../booking/booking_slip_screen.dart';
 import '../consultation/patient_video_consultation_screen.dart';
@@ -24,6 +27,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   late List<Appointment> _appointmentList;
+  Stream<List<Appointment>>? _appointmentsStream;
 
   @override
   void initState() {
@@ -35,6 +39,11 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
       }
     });
     _appointmentList = List.from(MockData.appointments);
+    if (SupabaseService.instance.isReady &&
+        SupabaseConfig.client?.auth.currentUser != null) {
+      _appointmentsStream =
+          SupabaseService.instance.streamPatientAppointments();
+    }
   }
 
   @override
@@ -99,6 +108,45 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
           bookingRef: refId,
           tokenNumber: appt.tokenNumber,
           status: appt.status,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openDoctorChat(Appointment appt) async {
+    final docId = appt.doctorId;
+    if (!SupabaseService.instance.isReady ||
+        docId == null ||
+        !SupabaseService.instance.isUuid(docId)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Sign in and book a verified doctor to start live chat.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final peerUid = await ChatService.instance.resolveDoctorUserId(docId);
+    if (!mounted) return;
+    if (peerUid == null || !SupabaseService.instance.isUuid(peerUid)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Doctor account is not linked for messaging yet.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatRoomScreen(
+          peerUserId: peerUid,
+          peerName: appt.doctorName,
+          peerSubtitle: '${appt.specialty} • ${appt.hospital}',
+          peerRole: 'doctor',
         ),
       ),
     );
@@ -481,7 +529,8 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
     }
 
     return StreamBuilder<List<Appointment>>(
-      stream: SupabaseService.instance.streamPatientAppointments(),
+      stream: _appointmentsStream ??
+          SupabaseService.instance.streamPatientAppointments(),
       builder: (context, snapshot) {
         final list = snapshot.data ?? const <Appointment>[];
         final isLoading =
@@ -541,7 +590,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
         ),
       ),
       body: isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? _buildAppointmentsShimmer()
           : Column(
               children: [
                 const SizedBox(height: 12),
@@ -573,6 +622,88 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                 ),
               ],
             ),
+    );
+  }
+
+  Widget _buildAppointmentsShimmer() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      child: Column(
+        children: [
+          const Row(
+            children: [
+              Expanded(child: ShimmerBox(width: double.infinity, height: 36, borderRadius: 10)),
+              SizedBox(width: 8),
+              Expanded(child: ShimmerBox(width: double.infinity, height: 36, borderRadius: 10)),
+              SizedBox(width: 8),
+              Expanded(child: ShimmerBox(width: double.infinity, height: 36, borderRadius: 10)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Expanded(
+            child: ListView.separated(
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: 3,
+              separatorBuilder: (_, __) => const SizedBox(height: 14),
+              itemBuilder: (_, __) {
+                return Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              ShimmerBox(width: 74, height: 22, borderRadius: 7),
+                              SizedBox(width: 6),
+                              ShimmerBox(width: 62, height: 22, borderRadius: 7),
+                            ],
+                          ),
+                          ShimmerBox(width: 70, height: 22, borderRadius: 7),
+                        ],
+                      ),
+                      SizedBox(height: 12),
+                      Row(
+                        children: [
+                          ShimmerBox(width: 48, height: 48, borderRadius: 12),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ShimmerBox(width: 140, height: 14, borderRadius: 6),
+                                SizedBox(height: 6),
+                                ShimmerBox(width: 170, height: 11, borderRadius: 6),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 12),
+                      ShimmerBox(width: double.infinity, height: 38, borderRadius: 10),
+                      SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(child: ShimmerBox(width: double.infinity, height: 32, borderRadius: 8)),
+                          SizedBox(width: 8),
+                          Expanded(child: ShimmerBox(width: double.infinity, height: 32, borderRadius: 8)),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1266,6 +1397,27 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                       ),
                     ),
                   ),
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message: 'Chat with Doctor',
+                    child: InkWell(
+                      onTap: () => _openDoctorChat(appt),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        width: 34,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 16,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                  ),
                   if (appt.isLiveNow) ...[
                     const SizedBox(width: 8),
                     Expanded(
@@ -1458,6 +1610,27 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
                         ),
                         elevation: 0,
                         textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message: 'Chat with Doctor',
+                    child: InkWell(
+                      onTap: () => _openDoctorChat(appt),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        width: 34,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 16,
+                          color: AppColors.primary,
+                        ),
                       ),
                     ),
                   ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/app_colors.dart';
+import '../core/session_manager.dart';
 import '../core/supabase_service.dart';
 import 'doctor/onboarding/doctor_verification_upload_screen.dart';
 import 'login_screen.dart';
@@ -130,15 +131,23 @@ class _SignupScreenState extends State<SignupScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.pop(ctx); // Close dialog
                     if (_isDoctor && !needsEmailConfirmation) {
+                      final email = _emailController.text.trim().toLowerCase();
+                      final fullName = _nameController.text.trim();
+                      await SessionManager.instance.saveLoginSession(
+                        role: 'doctor',
+                        email: email,
+                        fullName: fullName,
+                      );
+                      if (!mounted) return;
                       Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(
                           builder: (_) => DoctorVerificationUploadScreen(
-                            fullName: _nameController.text.trim(),
-                            email: _emailController.text.trim().toLowerCase(),
+                            fullName: fullName,
+                            email: email,
                           ),
                         ),
                       );

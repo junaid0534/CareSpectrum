@@ -3,6 +3,7 @@ import '../../../core/app_colors.dart';
 import '../../../core/portal_registry.dart';
 import '../../../core/supabase_service.dart';
 import '../../../models/appointment.dart';
+import '../../../widgets/shimmer_skeleton.dart';
 import '../triage/doctor_ai_triage_screen.dart';
 import '../notifications/doctor_notifications_screen.dart';
 import '../consultation/doctor_video_consultation_screen.dart';
@@ -26,11 +27,18 @@ class DoctorDashboardScreen extends StatefulWidget {
 
 class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   final PortalRegistry _registry = PortalRegistry.instance;
+  bool _isInitialLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _registry.loadCurrentDoctorProfile();
+    _loadDashboard();
+  }
+
+  Future<void> _loadDashboard() async {
+    await _registry.loadCurrentDoctorProfile();
+    if (!mounted) return;
+    setState(() => _isInitialLoading = false);
   }
 
   @override
@@ -45,32 +53,39 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
             // 2. Scrollable Body (Fluid Full-Width for all Screen Sizes)
             Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  MediaQuery.of(context).size.width >= 700 ? 20 : 16,
-                  14,
-                  MediaQuery.of(context).size.width >= 700 ? 20 : 16,
-                  24,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // A. Doctor Profile Info Card
-                    _buildDoctorInfoCard(),
+              child: _isInitialLoading
+                  ? _buildDashboardShimmer()
+                  : RefreshIndicator(
+                      onRefresh: _loadDashboard,
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
+                        ),
+                        padding: EdgeInsets.fromLTRB(
+                          MediaQuery.of(context).size.width >= 700 ? 20 : 16,
+                          14,
+                          MediaQuery.of(context).size.width >= 700 ? 20 : 16,
+                          24,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // A. Doctor Profile Info Card
+                            _buildDoctorInfoCard(),
 
-                    const SizedBox(height: 16),
+                            const SizedBox(height: 16),
 
-                    // B. Quick Actions (4 Large Icons, Direct on Background)
-                    _buildQuickActionsSection(),
+                            // B. Quick Actions (4 Large Icons, Direct on Background)
+                            _buildQuickActionsSection(),
 
-                    const SizedBox(height: 24),
+                            const SizedBox(height: 24),
 
-                    // C & D. Live Queue Section (Next Patient Hero + Appointments List)
-                    _buildLiveQueueSection(),
-                  ],
-                ),
-              ),
+                            // C & D. Live Queue Section (Next Patient Hero + Appointments List)
+                            _buildLiveQueueSection(),
+                          ],
+                        ),
+                      ),
+                    ),
             ),
           ],
         ),
@@ -154,7 +169,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             ),
           ),
 
-          // Right: Notifications Bell
+          // Right: Notifications Bell (Messages moved cleanly to Drawer)
           InkWell(
             onTap: () {
               Navigator.push(
@@ -226,185 +241,234 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         final initial = trimmed.isEmpty ? 'D' : trimmed[0].toUpperCase();
 
         return Container(
-          padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF0284C7),
+                Color(0xFF0369A1),
+                Color(0xFF0C4A6E),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.025),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
+                color: AppColors.primary.withValues(alpha: 0.22),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Stack(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Stack(
+              children: [
+                Positioned(
+                  top: -28,
+                  right: -24,
+                  child: Container(
+                    width: 112,
+                    height: 112,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: -36,
+                  left: -18,
+                  child: Container(
+                    width: 90,
+                    height: 90,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF38BDF8).withValues(alpha: 0.10),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
                     children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFFE0F2FE), Color(0xFFBAE6FD)],
-                          ),
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                        child: isDemoDoctor
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(15),
-                                child: Image.network(
-                                  'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80',
-                                  width: 52,
-                                  height: 52,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Center(
-                                    child: Text(
-                                      initial,
-                                      style: const TextStyle(
-                                        fontSize: 19,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.primaryDark,
-                                      ),
-                                    ),
+                      Row(
+                        children: [
+                          Stack(
+                            children: [
+                              Container(
+                                width: 54,
+                                height: 54,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.35),
+                                    width: 1.5,
                                   ),
                                 ),
-                              )
-                            : Center(
-                                child: Text(
-                                  initial,
-                                  style: const TextStyle(
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.primaryDark,
+                                child: isDemoDoctor
+                                    ? ClipRRect(
+                                        borderRadius: BorderRadius.circular(14),
+                                        child: Image.network(
+                                          'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80',
+                                          width: 54,
+                                          height: 54,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => Center(
+                                            child: Text(
+                                              initial,
+                                              style: const TextStyle(
+                                                fontSize: 20,
+                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : Center(
+                                        child: Text(
+                                          initial,
+                                          style: const TextStyle(
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                              ),
+                              Positioned(
+                                bottom: -1,
+                                right: -1,
+                                child: Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.verified_rounded,
+                                    size: 13.5,
+                                    color: Color(0xFF10B981),
                                   ),
                                 ),
                               ),
+                            ],
+                          ),
+                          const SizedBox(width: 13),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '$specialty • $qual',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color(0xFFBAE6FD),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          padding: const EdgeInsets.all(1.5),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.verified_rounded,
-                            size: 14,
-                            color: AppColors.primary,
-                          ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Divider(
+                          height: 1,
+                          color: Colors.white.withValues(alpha: 0.16),
                         ),
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.local_hospital_outlined,
+                                  size: 14,
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    hospital,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: Colors.white.withValues(alpha: 0.92),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.22),
+                              ),
+                            ),
+                            child: Text(
+                              pmdc,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              fee,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primaryDark,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(width: 13),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '$specialty • $qual',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 11),
-                child: Divider(height: 1, color: Color(0xFFF1F5F9)),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.local_hospital_outlined,
-                          size: 14,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            hospital,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Text(
-                      pmdc,
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      fee,
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primaryDark,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -644,10 +708,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     bool isLoading = false,
   }) {
     if (isLoading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return _buildQueueShimmer();
     }
 
     final heroAppt = isDemoMode
@@ -1243,6 +1304,189 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  // ==========================================
+  // SHIMMER SKELETON LOADERS
+  // ==========================================
+  Widget _buildDashboardShimmer() {
+    final horizontalPad = MediaQuery.of(context).size.width >= 700 ? 20.0 : 16.0;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(horizontalPad, 14, horizontalPad, 24),
+      children: [
+        // Doctor Profile Card Shimmer
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: const Column(
+            children: [
+              Row(
+                children: [
+                  ShimmerBox(width: 54, height: 54, borderRadius: 16),
+                  SizedBox(width: 13),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ShimmerBox(width: 155, height: 15, borderRadius: 6),
+                        SizedBox(height: 8),
+                        ShimmerBox(width: 190, height: 12, borderRadius: 6),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  ShimmerBox(width: 115, height: 12, borderRadius: 6),
+                  Row(
+                    children: [
+                      ShimmerBox(width: 68, height: 22, borderRadius: 8),
+                      SizedBox(width: 6),
+                      ShimmerBox(width: 64, height: 22, borderRadius: 8),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // Quick Actions Shimmer
+        const ShimmerBox(width: 96, height: 11, borderRadius: 4),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: List.generate(
+            4,
+            (_) => const Column(
+              children: [
+                ShimmerBox(width: 52, height: 52, borderRadius: 26),
+                SizedBox(height: 8),
+                ShimmerBox(width: 52, height: 11, borderRadius: 4),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+
+        _buildQueueShimmer(),
+      ],
+    );
+  }
+
+  Widget _buildQueueShimmer() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Hero Patient Card Shimmer
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  ShimmerBox(width: 140, height: 20, borderRadius: 6),
+                  ShimmerBox(width: 66, height: 20, borderRadius: 6),
+                ],
+              ),
+              SizedBox(height: 12),
+              Row(
+                children: [
+                  ShimmerBox(width: 40, height: 40, borderRadius: 10),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ShimmerBox(width: 130, height: 14, borderRadius: 6),
+                        SizedBox(height: 7),
+                        ShimmerBox(width: 185, height: 11, borderRadius: 5),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: ShimmerBox(
+                      width: double.infinity,
+                      height: 32,
+                      borderRadius: 8,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: ShimmerBox(
+                      width: double.infinity,
+                      height: 32,
+                      borderRadius: 8,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        const Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            ShimmerBox(width: 135, height: 11, borderRadius: 4),
+            ShimmerBox(width: 60, height: 11, borderRadius: 4),
+          ],
+        ),
+        const SizedBox(height: 10),
+        ...List.generate(
+          3,
+          (_) => Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Row(
+              children: [
+                ShimmerBox(width: 34, height: 20, borderRadius: 6),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ShimmerBox(width: 120, height: 12, borderRadius: 5),
+                      SizedBox(height: 6),
+                      ShimmerBox(width: 70, height: 10, borderRadius: 4),
+                    ],
+                  ),
+                ),
+                ShimmerBox(width: 78, height: 11, borderRadius: 4),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

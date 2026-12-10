@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../../core/session_manager.dart';
 import '../doctor/doctor_shell.dart';
-import '../login_screen.dart';
 import '../patient/patient_shell.dart';
 import 'admin_dashboard_screen.dart';
 import 'admin_doctors_screen.dart';
@@ -461,9 +461,6 @@ class _AdminShellState extends State<AdminShell> {
   }
 
   void _logout() {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (route) => false,
-    );
+    SessionManager.instance.signOutAndNavigate(context);
   }
 }

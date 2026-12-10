@@ -211,11 +211,21 @@ class SupabaseService {
     }
 
     if (email != null && email.trim().isNotEmpty) {
-      return client
+      final byEmail = await client
           .from('doctors')
           .select('*, doctor_documents(*)')
           .eq('email', email.trim().toLowerCase())
           .maybeSingle();
+      if (byEmail != null && byEmail['user_id'] == null && userId != null) {
+        try {
+          await client
+              .from('doctors')
+              .update({'user_id': userId})
+              .eq('id', byEmail['id']);
+          byEmail['user_id'] = userId;
+        } catch (_) {}
+      }
+      return byEmail;
     }
     return null;
   }

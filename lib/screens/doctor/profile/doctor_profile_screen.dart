@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
 import '../../../core/portal_registry.dart';
+import '../../../core/session_manager.dart';
 import '../schedule/doctor_schedule_screen.dart';
 import '../hospital/doctor_hospital_partnership_screen.dart';
 import '../../patient/patient_shell.dart';
-import '../../login_screen.dart';
 
 class DoctorProfileScreen extends StatefulWidget {
   const DoctorProfileScreen({super.key});
@@ -777,11 +777,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(ctx);
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
+              SessionManager.instance.signOutAndNavigate(context);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFEF4444),

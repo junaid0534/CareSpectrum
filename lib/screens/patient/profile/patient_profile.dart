@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
-import '../../login_screen.dart';
+import '../../../core/session_manager.dart';
 import '../records/medical_records_hub_screen.dart';
 
 class PatientProfileScreen extends StatelessWidget {
@@ -25,12 +25,9 @@ void _showLogoutDialog(BuildContext context) {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(dialogCtx);
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
+              await SessionManager.instance.signOutAndNavigate(context);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFEF4444),

@@ -34,7 +34,11 @@ class _PatientVideoConsultationScreenState
       appointmentId: widget.appointment.id,
       fallback: widget.appointment.tokenNumber ?? 'room',
     );
-    _call.initializeAndJoin(channelId);
+    _call.initializeAndJoin(
+      channelId,
+      uid: AgoraConfig.patientUid,
+      token: AgoraConfig.patientTempToken,
+    );
     _listenToDoctorSession();
   }
 

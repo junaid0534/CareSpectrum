@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../../core/chat_service.dart';
 import '../../core/portal_registry.dart';
+import '../../core/session_manager.dart';
+import '../chat/chat_inbox_screen.dart';
 import 'dashboard/doctor_dashboard_screen.dart';
 import 'bookings/doctor_bookings_screen.dart';
 import 'surgical/surgeon_ot_control_screen.dart';
@@ -11,7 +14,6 @@ import 'notifications/doctor_notifications_screen.dart';
 import 'prescription/doctor_prescription_screen.dart';
 import 'hospital/doctor_hospital_partnership_screen.dart';
 import '../patient/patient_shell.dart';
-import '../login_screen.dart';
 
 class DoctorShell extends StatefulWidget {
   final int initialIndex;
@@ -28,12 +30,15 @@ class DoctorShell extends StatefulWidget {
 class _DoctorShellState extends State<DoctorShell> {
   late int _currentIndex;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  late final Stream<int> _unreadCountStream;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _unreadCountStream = ChatService.instance.streamTotalUnreadCount();
     PortalRegistry.instance.loadCurrentDoctorProfile();
+    ChatService.instance.startPresenceLoop();
   }
 
   void _onTabTapped(int index) {
@@ -407,6 +412,28 @@ class _DoctorShellState extends State<DoctorShell> {
                       ),
                     ),
                   ),
+                  StreamBuilder<int>(
+                    stream: _unreadCountStream,
+                    builder: (context, snapshot) {
+                      final unread = snapshot.data ?? 0;
+                      return _buildSidebarActionTile(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        label: 'Messages',
+                        badgeText: unread > 0 ? (unread > 99 ? '99+' : '$unread') : null,
+                        badgeColor: const Color(0xFF0EA5E9),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ChatInboxScreen(
+                                isDoctorPortal: true,
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
                   _buildSidebarActionTile(
                     icon: Icons.notifications_active_outlined,
                     label: 'Clinical Alerts',
@@ -475,10 +502,7 @@ class _DoctorShellState extends State<DoctorShell> {
                     iconColor: const Color(0xFFFECACA),
                     textColor: const Color(0xFFFECACA),
                     onTap: () {
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (_) => const LoginScreen()),
-                        (route) => false,
-                      );
+                      SessionManager.instance.signOutAndNavigate(context);
                     },
                   ),
                 ],
@@ -808,6 +832,48 @@ class _DoctorShellState extends State<DoctorShell> {
                     );
                   },
                 ),
+                StreamBuilder<int>(
+                  stream: _unreadCountStream,
+                  builder: (context, snapshot) {
+                    final unread = snapshot.data ?? 0;
+                    return _buildDoctorDrawerTile(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      title: 'Messages',
+                      iconColor: AppColors.primary,
+                      trailing: unread > 0
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                unread > 99 ? '99+' : '$unread',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            )
+                          : null,
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ChatInboxScreen(
+                              isDoctorPortal: true,
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
                 _buildDoctorDrawerTile(
                   icon: Icons.schedule_rounded,
                   title: 'OPD Schedule',
@@ -877,12 +943,9 @@ class _DoctorShellState extends State<DoctorShell> {
                 width: double.infinity,
                 height: 42,
                 child: TextButton.icon(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.pop(context);
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
-                      (route) => false,
-                    );
+                    await SessionManager.instance.signOutAndNavigate(context);
                   },
                   icon: const Icon(Icons.logout_rounded, size: 17, color: Color(0xFFDC2626)),
                   label: const Text(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
+import '../core/session_manager.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -37,22 +38,30 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _animController.forward();
+    _navigateNext();
+  }
 
-    // 2.5 seconds baad Login Screen par auto-navigate
-    Future.delayed(const Duration(milliseconds: 2500), () {
-      if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (_, __, ___) => const LoginScreen(),
-            transitionsBuilder: (_, animation, __, child) {
-              return FadeTransition(opacity: animation, child: child);
-            },
-            transitionDuration: const Duration(milliseconds: 600),
-          ),
-        );
-      }
-    });
+  Future<void> _navigateNext() async {
+    final results = await Future.wait<dynamic>([
+      Future<void>.delayed(const Duration(milliseconds: 1400)),
+      SessionManager.instance.resolveRestoreDestination(),
+    ]);
+    if (!mounted) return;
+
+    final restore = results[1] as SessionRestoreResult;
+    final Widget destination =
+        restore.screen ?? LoginScreen(sessionExpired: restore.expired);
+
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => destination,
+        transitionsBuilder: (_, animation, __, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
+        transitionDuration: const Duration(milliseconds: 500),
+      ),
+    );
   }
 
   @override

@@ -52,7 +52,11 @@ class _DoctorVideoConsultationScreenState
       appointmentId: widget.appointmentId,
       fallback: widget.tokenNumber,
     );
-    _call.initializeAndJoin(channelId);
+    _call.initializeAndJoin(
+      channelId,
+      uid: AgoraConfig.doctorUid,
+      token: AgoraConfig.doctorTempToken,
+    );
     if (_hasLiveAppointment) {
       SupabaseService.instance
           .setAppointmentCallLive(

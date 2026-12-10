@@ -9,6 +9,7 @@ import '../../../models/doctor.dart';
 import '../../../models/appointment.dart';
 import '../consultation/patient_video_consultation_screen.dart';
 import '../doctors/doctor_profile_screen.dart';
+import '../doctors/specialty_doctors_screen.dart';
 import '../notifications/notifications_screen.dart';
 
 class PatientHomeScreen extends StatefulWidget {
@@ -25,61 +26,72 @@ class PatientHomeScreen extends StatefulWidget {
   State<PatientHomeScreen> createState() => _PatientHomeScreenState();
 }
 
-class _PatientHomeScreenState extends State<PatientHomeScreen> {
+class _PatientHomeScreenState extends State<PatientHomeScreen>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _searchController = TextEditingController();
   final PageController _bannerController = PageController();
+  late final AnimationController _shimmerController;
+  Stream<List<Appointment>>? _appointmentsStream;
   int _currentBannerPage = 0;
   Timer? _bannerTimer;
 
-  // Top 8 Specialties & Surgeons (2 rows of 4, inspired by NexaCare)
+  // Top 8 Specialties & Surgeons (2 rows of 4)
   final List<Map<String, dynamic>> _specialties = [
     {
       'name': 'General',
       'icon': '🩺',
       'color': 0xFFEFF6FF,
       'border': 0xFFBFDBFE,
+      'keywords': ['general', 'physician', 'surgeon', 'medicine'],
     },
     {
       'name': 'Cardiology',
       'icon': '❤️',
       'color': 0xFFFFF1F2,
       'border': 0xFFFECDD3,
+      'keywords': ['cardio', 'heart'],
     },
     {
       'name': 'Neurology',
       'icon': '🧠',
       'color': 0xFFF5F3FF,
       'border': 0xFFDDD6FE,
+      'keywords': ['neuro'],
     },
     {
       'name': 'Orthopedic',
       'icon': '🦴',
       'color': 0xFFFDF4FF,
       'border': 0xFFE9D5FF,
+      'keywords': ['ortho', 'bone'],
     },
     {
       'name': 'Pediatrics',
       'icon': '👶',
       'color': 0xFFF0FDF4,
       'border': 0xFFBBF7D0,
+      'keywords': ['pediatric', 'paediatric', 'child'],
     },
     {
       'name': 'Pulmonology',
       'icon': '🫁',
       'color': 0xFFF0F9FF,
       'border': 0xFFBAE6FD,
+      'keywords': ['pulmo', 'chest', 'lung'],
     },
     {
       'name': 'Urology',
       'icon': '🔬',
       'color': 0xFFFFFBEB,
       'border': 0xFFFDE68A,
+      'keywords': ['urolog'],
     },
     {
       'name': 'ENT',
       'icon': '👂',
       'color': 0xFFFFF7ED,
       'border': 0xFFFED7AA,
+      'keywords': ['ent', 'ear', 'nose', 'throat'],
     },
   ];
 
@@ -118,8 +130,21 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   @override
   void initState() {
     super.initState();
+    _shimmerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
+    if (SupabaseService.instance.isReady &&
+        SupabaseConfig.client?.auth.currentUser != null) {
+      _appointmentsStream =
+          SupabaseService.instance.streamPatientAppointments();
+    }
     _startBannerAutoSlider();
     PortalRegistry.instance.loadVerifiedDoctors(forceRefresh: true);
+  }
+
+  Future<void> _refreshDashboard() async {
+    await PortalRegistry.instance.loadVerifiedDoctors(forceRefresh: true);
   }
 
   void _startBannerAutoSlider() {
@@ -137,6 +162,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
 
   @override
   void dispose() {
+    _shimmerController.dispose();
     _bannerTimer?.cancel();
     _bannerController.dispose();
     _searchController.dispose();
@@ -168,71 +194,69 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
 
             // SCROLLABLE CONTENT
             Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // ==========================================
-                    // 1. SEARCH BAR (Compact Height)
-                    // ==========================================
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: _buildSearchBar(),
-                    ),
+              child: RefreshIndicator(
+                onRefresh: _refreshDashboard,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 1. SEARCH BAR
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                        child: _buildSearchBar(),
+                      ),
 
-                    // ==========================================
-                    // 2. UPCOMING APPOINTMENT & PROMO 5-SEC SLIDER
-                    // ==========================================
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: hasLiveAuth
-                          ? StreamBuilder<List<Appointment>>(
-                              stream: SupabaseService.instance
-                                  .streamPatientAppointments(),
-                              builder: (context, snapshot) {
-                                final list = snapshot.data ?? const <Appointment>[];
-                                final liveUpcoming = list
-                                    .where((a) => a.status == 'Upcoming')
-                                    .toList();
-                                return _buildUpcomingAndPromoSlider(
-                                  liveUpcoming.isNotEmpty
-                                      ? liveUpcoming.first
-                                      : null,
-                                );
-                              },
-                            )
-                          : _buildUpcomingAndPromoSlider(fallbackUpcoming()),
-                    ),
-                    const SizedBox(height: 20),
+                      // 2. UPCOMING APPOINTMENT & PROMO SLIDER
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: hasLiveAuth && _appointmentsStream != null
+                            ? StreamBuilder<List<Appointment>>(
+                                stream: _appointmentsStream,
+                                builder: (context, snapshot) {
+                                  if (snapshot.connectionState ==
+                                          ConnectionState.waiting &&
+                                      !snapshot.hasData) {
+                                    return _buildUpcomingShimmer();
+                                  }
+                                  final list =
+                                      snapshot.data ?? const <Appointment>[];
+                                  final liveUpcoming = list
+                                      .where((a) => a.status == 'Upcoming')
+                                      .toList();
+                                  return _buildUpcomingAndPromoSlider(
+                                    liveUpcoming.isNotEmpty
+                                        ? liveUpcoming.first
+                                        : null,
+                                  );
+                                },
+                              )
+                            : _buildUpcomingAndPromoSlider(fallbackUpcoming()),
+                      ),
+                      const SizedBox(height: 18),
 
-                    // ==========================================
-                    // 3. SPECIALISTS & SURGEONS (Top 8, 4 in 1 Row)
-                    // ==========================================
-                    _buildSpecialistsSection(),
-                    const SizedBox(height: 20),
+                      // 3. SPECIALISTS & SURGEONS
+                      _buildSpecialistsSection(),
+                      const SizedBox(height: 18),
 
-                    // ==========================================
-                    // 4. MY FAVORITE DOCTORS (Horizontal Carousel)
-                    // ==========================================
-                    _buildFavoriteDoctorsSection(),
-                    const SizedBox(height: 20),
+                      // 4. MY FAVORITE DOCTORS
+                      _buildFavoriteDoctorsSection(),
+                      const SizedBox(height: 18),
 
-                    // ==========================================
-                    // 5. MY HEALTH VITALS (Heart Rate, BP, SpO2)
-                    // ==========================================
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: _buildHealthVitalsSection(),
-                    ),
-                    const SizedBox(height: 20),
+                      // 5. MY HEALTH VITALS
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildHealthVitalsSection(),
+                      ),
+                      const SizedBox(height: 18),
 
-                    // ==========================================
-                    // 6. CLINICAL HEALTH TIPS (Pastel Cards)
-                    // ==========================================
-                    _buildHealthTipsSection(),
-                    const SizedBox(height: 32),
-                  ],
+                      // 6. CLINICAL HEALTH TIPS
+                      _buildHealthTipsSection(),
+                      const SizedBox(height: 28),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -317,7 +341,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             ),
           ),
 
-          // Right: Notification Bell with Badge (Navigates to Notifications Center)
+          // Right: Notification Bell ONLY
           InkWell(
             onTap: () {
               Navigator.push(
@@ -365,53 +389,248 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     );
   }
 
+  void _openSearchResults() {
+    final query = _searchController.text.trim();
+    if (query.isEmpty) {
+      widget.onTabChange(2);
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SpecialtyDoctorsScreen(
+          title: 'Search',
+          iconEmoji: '🔍',
+          tintColorValue: 0xFFEFF6FF,
+          borderColorValue: 0xFFBFDBFE,
+          matchKeywords: const [],
+          initialQuery: query,
+          onBrowseAllDoctors: () => widget.onTabChange(2),
+        ),
+      ),
+    );
+  }
+
   // ==========================================
-  // 1. SEARCH BAR (Improved Height, No Double Line, No Dots)
+  // 1. SEARCH BAR (Refined Pill, Exact Text)
   // ==========================================
   Widget _buildSearchBar() {
+    final hasText = _searchController.text.isNotEmpty;
+
     return Container(
-      height: 48,
+      height: 46,
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: 1.2),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: hasText
+              ? AppColors.primary.withValues(alpha: 0.45)
+              : AppColors.border,
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.035),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: TextField(
         controller: _searchController,
-        style: const TextStyle(fontSize: 13.5, color: AppColors.textPrimary),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => _openSearchResults(),
+        textInputAction: TextInputAction.search,
+        style: const TextStyle(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textPrimary,
+        ),
         textAlignVertical: TextAlignVertical.center,
         decoration: InputDecoration(
+          filled: false,
           isDense: true,
           hintText: 'Search doctors, specialties, surgeons',
-          hintStyle: const TextStyle(fontSize: 13, color: AppColors.textMuted),
-          prefixIcon: const Icon(
-            Icons.search_rounded,
-            size: 20,
+          hintStyle: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w400,
             color: AppColors.textMuted,
           ),
-          prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 42),
-          suffixIcon: Container(
-            margin: const EdgeInsets.all(6),
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.tune_rounded,
-              size: 16,
+          prefixIcon: const Padding(
+            padding: EdgeInsets.only(left: 14, right: 8),
+            child: Icon(
+              Icons.search_rounded,
+              size: 20,
               color: AppColors.primary,
             ),
           ),
-          suffixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          prefixIconConstraints:
+              const BoxConstraints(minWidth: 42, minHeight: 42),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (hasText)
+                IconButton(
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() {});
+                  },
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 17,
+                    color: AppColors.textMuted,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                ),
+              InkWell(
+                onTap: _openSearchResults,
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(
+                    Icons.tune_rounded,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
           disabledBorder: InputBorder.none,
           errorBorder: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+          contentPadding: const EdgeInsets.symmetric(vertical: 11),
         ),
       ),
+    );
+  }
+
+  Widget _shimmerBox({
+    required double width,
+    required double height,
+    double radius = 12,
+  }) {
+    return AnimatedBuilder(
+      animation: _shimmerController,
+      builder: (context, _) {
+        final t = _shimmerController.value;
+        return Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            gradient: LinearGradient(
+              begin: Alignment(-1.5 + t * 3, 0),
+              end: Alignment(-0.5 + t * 3, 0),
+              colors: const [
+                Color(0xFFF1F5F9),
+                Color(0xFFE2E8F0),
+                Color(0xFFF1F5F9),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildUpcomingShimmer() {
+    return Column(
+      children: [
+        Container(
+          height: 128,
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _shimmerBox(width: 110, height: 18, radius: 10),
+                  _shimmerBox(width: 60, height: 14, radius: 8),
+                ],
+              ),
+              Row(
+                children: [
+                  _shimmerBox(width: 38, height: 38, radius: 10),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _shimmerBox(width: 130, height: 13, radius: 6),
+                      const SizedBox(height: 6),
+                      _shimmerBox(width: 90, height: 10, radius: 6),
+                    ],
+                  ),
+                ],
+              ),
+              _shimmerBox(width: double.infinity, height: 22, radius: 8),
+            ],
+          ),
+        ),
+        const SizedBox(height: 13),
+      ],
+    );
+  }
+
+  Widget _buildDoctorsShimmer() {
+    return ListView.builder(
+      scrollDirection: Axis.horizontal,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: 3,
+      itemBuilder: (context, index) {
+        return Container(
+          width: 172,
+          margin: const EdgeInsets.only(right: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _shimmerBox(width: 44, height: 44, radius: 12),
+                  _shimmerBox(width: 38, height: 18, radius: 6),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _shimmerBox(width: 115, height: 13, radius: 6),
+              const SizedBox(height: 6),
+              _shimmerBox(width: 85, height: 10, radius: 6),
+              const Spacer(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _shimmerBox(width: 58, height: 12, radius: 6),
+                  _shimmerBox(width: 50, height: 24, radius: 8),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -905,41 +1124,66 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   }
 
   Widget _buildCategoryItem(Map<String, dynamic> cat) {
+    final name = cat['name'] as String;
+    final icon = cat['icon'] as String;
+    final tint = cat['color'] as int;
+    final border = cat['border'] as int;
+    final keywords = List<String>.from(cat['keywords'] as List);
+
     return InkWell(
       onTap: () {
-        widget.onTabChange(2); // Switch to Doctors tab
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => SpecialtyDoctorsScreen(
+              title: name,
+              iconEmoji: icon,
+              tintColorValue: tint,
+              borderColorValue: border,
+              matchKeywords: keywords,
+              onBrowseAllDoctors: () => widget.onTabChange(2),
+            ),
+          ),
+        );
       },
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(15),
       child: Column(
         children: [
           Container(
-            width: 62,
-            height: 62,
+            width: 50,
+            height: 50,
             decoration: BoxDecoration(
-              color: Color(cat['color'] as int),
-              borderRadius: BorderRadius.circular(18),
+              color: Color(tint),
+              borderRadius: BorderRadius.circular(15),
               border: Border.all(
-                color: Color(cat['border'] as int),
+                color: Color(border),
                 width: 1,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.025),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Center(
               child: Text(
-                cat['icon'] as String,
-                style: const TextStyle(fontSize: 24),
+                icon,
+                style: const TextStyle(fontSize: 20),
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 5),
           SizedBox(
-            width: 66,
+            width: 62,
             child: Text(
-              cat['name'] as String,
+              name,
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textPrimary,
               ),
@@ -995,7 +1239,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   : MockData.doctors;
               if (PortalRegistry.instance.isLoadingVerifiedDoctors &&
                   doctors.isEmpty) {
-                return const Center(child: CircularProgressIndicator());
+                return _buildDoctorsShimmer();
               }
               if (doctors.isEmpty) {
                 return const Center(

@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../../core/chat_service.dart';
+import '../../core/session_manager.dart';
 import '../../core/supabase_config.dart';
 import '../../core/supabase_service.dart';
 import '../../models/appointment.dart';
+import '../chat/chat_inbox_screen.dart';
 import 'home/patient_home.dart';
 import 'appointments/patient_appointments.dart';
 import 'doctors/patient_doctors.dart';
@@ -15,7 +18,6 @@ import 'ai_assistant/ai_assistant_screen.dart';
 import 'medication/medication_reminder_screen.dart';
 import 'surgical/wound_scanner_screen.dart';
 import '../doctor/doctor_shell.dart';
-import '../login_screen.dart';
 
 class PatientShell extends StatefulWidget {
   final int initialIndex;
@@ -42,6 +44,7 @@ class _PatientShellState extends State<PatientShell> {
     super.initState();
     _currentIndex = widget.initialIndex;
     _startIncomingCallListener();
+    ChatService.instance.startPresenceLoop();
   }
 
   void _startIncomingCallListener() {
@@ -542,6 +545,22 @@ class _PatientShellState extends State<PatientShell> {
                   child: Divider(height: 1, color: AppColors.border),
                 ),
                 _buildDrawerTile(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  title: 'Messages',
+                  iconColor: AppColors.primary,
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ChatInboxScreen(
+                          isDoctorPortal: false,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                _buildDrawerTile(
                   icon: Icons.alarm_on_rounded,
                   title: 'Reminders',
                   iconColor: const Color(0xFF9333EA),
@@ -621,12 +640,9 @@ class _PatientShellState extends State<PatientShell> {
                 width: double.infinity,
                 height: 42,
                 child: TextButton.icon(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.pop(context);
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
-                      (route) => false,
-                    );
+                    await SessionManager.instance.signOutAndNavigate(context);
                   },
                   icon: const Icon(Icons.logout_rounded, size: 17, color: AppColors.error),
                   label: const Text(

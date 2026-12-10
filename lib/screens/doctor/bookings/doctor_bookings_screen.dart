@@ -3,6 +3,7 @@ import '../../../core/app_colors.dart';
 import '../../../core/portal_registry.dart';
 import '../../../core/supabase_service.dart';
 import '../../../models/appointment.dart';
+import '../../chat/chat_room_screen.dart';
 import '../consultation/doctor_video_consultation_screen.dart';
 import '../chart/doctor_patient_chart_screen.dart';
 
@@ -936,6 +937,46 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                           ),
                           child: const Text('Details'),
                         ),
+                        if (b['patientId'] != null &&
+                            SupabaseService.instance
+                                .isUuid(b['patientId'].toString())) ...[
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => ChatRoomScreen(
+                                    peerUserId: b['patientId'].toString(),
+                                    peerName: b['name'].toString(),
+                                    peerSubtitle:
+                                        'Token ${b['token']} • ${b['case']}',
+                                    peerRole: 'patient',
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.chat_bubble_outline_rounded,
+                              size: 13,
+                            ),
+                            label: const Text('Chat'),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: AppColors.primaryLight,
+                              foregroundColor: AppColors.primary,
+                              side: BorderSide.none,
+                              minimumSize: const Size(74, 32),
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                         if (isUpcoming) ...[
                           const SizedBox(width: 8),
                           OutlinedButton(
@@ -1101,6 +1142,44 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                         ),
                         child: const Text('Details'),
                       ),
+                      if (b['patientId'] != null &&
+                          SupabaseService.instance
+                              .isUuid(b['patientId'].toString())) ...[
+                        const SizedBox(width: 6),
+                        Tooltip(
+                          message: 'Chat with Patient',
+                          child: InkWell(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => ChatRoomScreen(
+                                    peerUserId: b['patientId'].toString(),
+                                    peerName: b['name'].toString(),
+                                    peerSubtitle:
+                                        'Token ${b['token']} • ${b['case']}',
+                                    peerRole: 'patient',
+                                  ),
+                                ),
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              width: 32,
+                              height: 30,
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryLight,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.chat_bubble_outline_rounded,
+                                size: 15,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                       if (isUpcoming) ...[
                         const SizedBox(width: 6),
                         Tooltip(

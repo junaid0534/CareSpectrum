@@ -4,6 +4,7 @@ import '../../../core/mock_data.dart';
 import '../../../core/portal_registry.dart';
 import '../../../core/supabase_service.dart';
 import '../../../models/doctor.dart';
+import '../../../widgets/shimmer_skeleton.dart';
 import '../booking/appointment_booking_screen.dart';
 import 'doctor_profile_screen.dart';
 
@@ -94,6 +95,55 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
     );
   }
 
+  Widget _buildDoctorsShimmerList() {
+    return ListView.separated(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      itemCount: 4,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (_, __) {
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: const Column(
+            children: [
+              Row(
+                children: [
+                  ShimmerBox(width: 56, height: 56, borderRadius: 14),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ShimmerBox(width: 140, height: 14, borderRadius: 6),
+                        SizedBox(height: 6),
+                        ShimmerBox(width: 110, height: 11, borderRadius: 6),
+                        SizedBox(height: 6),
+                        ShimmerBox(width: 160, height: 11, borderRadius: 6),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  ShimmerBox(width: 75, height: 16, borderRadius: 6),
+                  ShimmerBox(width: 88, height: 32, borderRadius: 10),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -146,57 +196,83 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
       ),
       body: Column(
         children: [
-          // 1. Modern Compact Search Bar (Zero Clipping & Clean Placeholder)
+          // 1. Modern Pill Search Bar (No Inner Double Border)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border, width: 1.2),
-              ),
-              child: TextField(
-                controller: _searchController,
-                onChanged: (_) => setState(() {}),
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  color: AppColors.textPrimary,
-                ),
-                textAlignVertical: TextAlignVertical.center,
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: 'Search doctors, surgeons...',
-                  hintStyle: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textMuted,
+            child: Builder(
+              builder: (_) {
+                final hasText = _searchController.text.isNotEmpty;
+                return Container(
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: hasText
+                          ? AppColors.primary.withValues(alpha: 0.45)
+                          : AppColors.border,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.035),
+                        blurRadius: 12,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
-                  prefixIcon: const Icon(
-                    Icons.search_rounded,
-                    size: 20,
-                    color: AppColors.primary,
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (_) => setState(() {}),
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textPrimary,
+                    ),
+                    textAlignVertical: TextAlignVertical.center,
+                    decoration: InputDecoration(
+                      filled: false,
+                      isDense: true,
+                      hintText: 'Search doctors, surgeons...',
+                      hintStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textMuted,
+                      ),
+                      prefixIcon: const Padding(
+                        padding: EdgeInsets.only(left: 14, right: 8),
+                        child: Icon(
+                          Icons.search_rounded,
+                          size: 20,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      prefixIconConstraints: const BoxConstraints(
+                        minWidth: 42,
+                        minHeight: 42,
+                      ),
+                      suffixIcon: hasText
+                          ? IconButton(
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: AppColors.textMuted,
+                              ),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {});
+                              },
+                            )
+                          : null,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                    ),
                   ),
-                  prefixIconConstraints:
-                      const BoxConstraints(minWidth: 42, minHeight: 42),
-                  suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(
-                            Icons.clear_rounded,
-                            size: 18,
-                            color: AppColors.textMuted,
-                          ),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {});
-                          },
-                        )
-                      : null,
-                  border: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
+                );
+              },
             ),
           ),
 
@@ -315,7 +391,7 @@ class _PatientDoctorsScreenState extends State<PatientDoctorsScreen> {
           // 4. Doctor Cards List
           Expanded(
             child: isInitialLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? _buildDoctorsShimmerList()
                 : RefreshIndicator(
                     onRefresh: () =>
                         PortalRegistry.instance.loadVerifiedDoctors(forceRefresh: true),

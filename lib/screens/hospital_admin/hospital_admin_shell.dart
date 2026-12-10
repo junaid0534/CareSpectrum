@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../core/portal_registry.dart';
-import '../login_screen.dart';
+import '../../core/session_manager.dart';
 
 class HospitalAdminShell extends StatefulWidget {
   final Map<String, dynamic> hospital;
@@ -84,10 +84,7 @@ class _HospitalAdminShellState extends State<HospitalAdminShell> {
           ),
           InkWell(
             onTap: () {
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
+              SessionManager.instance.signOutAndNavigate(context);
             },
             borderRadius: BorderRadius.circular(8),
             child: Container(

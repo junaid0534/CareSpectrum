@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
 import '../../../core/portal_registry.dart';
+import '../../../core/session_manager.dart';
 import '../../../core/supabase_service.dart';
-import '../../login_screen.dart';
 import '../doctor_shell.dart';
 import 'doctor_verification_upload_screen.dart';
 
@@ -452,9 +452,6 @@ class _DoctorPendingVerificationScreenState
   }
 
   void _backToLogin() {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (route) => false,
-    );
+    SessionManager.instance.signOutAndNavigate(context);
   }
 }

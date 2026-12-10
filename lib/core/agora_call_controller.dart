@@ -40,7 +40,11 @@ class AgoraCallController extends ChangeNotifier {
     return '$m:$s';
   }
 
-  Future<void> initializeAndJoin(String targetChannelId) async {
+  Future<void> initializeAndJoin(
+    String targetChannelId, {
+    int uid = 0,
+    String? token,
+  }) async {
     channelId = targetChannelId;
     isInitializing = true;
     errorMessage = null;
@@ -170,9 +174,9 @@ class AgoraCallController extends ChangeNotifier {
       );
 
       await rtc.joinChannel(
-        token: AgoraConfig.tempToken,
+        token: token ?? AgoraConfig.tempToken,
         channelId: targetChannelId,
-        uid: 0,
+        uid: uid,
         options: const ChannelMediaOptions(
           clientRoleType: ClientRoleType.clientRoleBroadcaster,
           channelProfile: ChannelProfileType.channelProfileCommunication,
