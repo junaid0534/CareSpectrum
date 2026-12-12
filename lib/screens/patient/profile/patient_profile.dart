@@ -1,12 +1,65 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/biometric_service.dart';
 import '../../../core/session_manager.dart';
+import '../../../core/supabase_service.dart';
 import '../records/medical_records_hub_screen.dart';
 
-class PatientProfileScreen extends StatelessWidget {
+class PatientProfileScreen extends StatefulWidget {
   const PatientProfileScreen({super.key});
 
-void _showLogoutDialog(BuildContext context) {
+  @override
+  State<PatientProfileScreen> createState() => _PatientProfileScreenState();
+}
+
+class _PatientProfileScreenState extends State<PatientProfileScreen> {
+  bool _biometricEnabled = false;
+  bool _biometricAvailable = false;
+  bool _biometricBusy = false;
+  String _displayName = 'Junaid';
+  String _displayEmail = 'patient@carespectrum.com';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfileAndBiometrics();
+  }
+
+  Future<void> _loadProfileAndBiometrics() async {
+    final bioAvail = await BiometricService.instance.isDeviceBiometricAvailable();
+    final bioEnabled = await BiometricService.instance.isBiometricEnabled();
+    final activeEmail = await SessionManager.instance.getActiveEmail();
+    final defaults = SupabaseService.instance.currentUserDefaults();
+    if (!mounted) return;
+    setState(() {
+      _biometricAvailable = bioAvail;
+      _biometricEnabled = bioEnabled;
+      final name = (defaults['fullName'] ?? '').trim();
+      if (name.isNotEmpty) _displayName = name;
+      if (activeEmail != null && activeEmail.isNotEmpty) {
+        _displayEmail = activeEmail;
+      }
+    });
+  }
+
+  Future<void> _onToggleBiometrics(bool enable) async {
+    if (_biometricBusy) return;
+    setState(() => _biometricBusy = true);
+    final email = (await SessionManager.instance.getActiveEmail()) ?? _displayEmail;
+    if (!mounted) return;
+    final next = await BiometricService.instance.toggleFromProfile(
+      context,
+      enable: enable,
+      email: email,
+    );
+    if (!mounted) return;
+    setState(() {
+      _biometricEnabled = next;
+      _biometricBusy = false;
+    });
+  }
+
+  void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
@@ -124,10 +177,12 @@ void _showLogoutDialog(BuildContext context) {
                             ),
                           ],
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Text(
-                            'J',
-                            style: TextStyle(
+                            _displayName.isNotEmpty
+                                ? _displayName[0].toUpperCase()
+                                : 'J',
+                            style: const TextStyle(
                               fontSize: 23,
                               fontWeight: FontWeight.w600,
                               color: Colors.white,
@@ -142,18 +197,22 @@ void _showLogoutDialog(BuildContext context) {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Junaid',
-                              style: TextStyle(
+                            Text(
+                              _displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 2),
-                            const Text(
-                              'patient@carespectrum.com',
-                              style: TextStyle(
+                            Text(
+                              _displayEmail,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w400,
                                 color: AppColors.textSecondary,
@@ -319,6 +378,8 @@ void _showLogoutDialog(BuildContext context) {
                     subtitle: 'Manage login credentials & privacy',
                     onTap: () {},
                   ),
+                  const Divider(height: 1, indent: 56, color: AppColors.border),
+                  _buildBiometricToggleTile(),
                 ],
               ),
             ),
@@ -436,6 +497,69 @@ void _showLogoutDialog(BuildContext context) {
       width: 1,
       height: 22,
       color: AppColors.border,
+    );
+  }
+
+  Widget _buildBiometricToggleTile() {
+    final subtitle = _biometricEnabled
+        ? 'Enabled for quick sign-in on this device'
+        : (_biometricAvailable
+            ? 'Use fingerprint to sign in faster'
+            : 'Biometric unlock unavailable on this device');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.fingerprint_rounded,
+              size: 20,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Fingerprint Login',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            height: 30,
+            child: Switch.adaptive(
+              value: _biometricEnabled,
+              activeTrackColor: AppColors.primary,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              onChanged: _biometricBusy ? null : _onToggleBiometrics,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
+import '../../../core/biometric_service.dart';
 import '../../../core/portal_registry.dart';
 import '../../../core/session_manager.dart';
 import '../schedule/doctor_schedule_screen.dart';
@@ -17,6 +18,39 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
   bool _telehealthAvailable = true;
   bool _emergencyAlerts = true;
   bool _isExpertiseExpanded = false;
+  bool _biometricEnabled = false;
+  bool _biometricBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBiometrics();
+  }
+
+  Future<void> _loadBiometrics() async {
+    final enabled = await BiometricService.instance.isBiometricEnabled();
+    if (!mounted) return;
+    setState(() => _biometricEnabled = enabled);
+  }
+
+  Future<void> _onToggleBiometrics(bool enable) async {
+    if (_biometricBusy) return;
+    setState(() => _biometricBusy = true);
+    final email = (PortalRegistry.instance.activeDoctor['email'] as String?) ??
+        (await SessionManager.instance.getActiveEmail()) ??
+        'dr.salman@carespectrum.com';
+    if (!mounted) return;
+    final next = await BiometricService.instance.toggleFromProfile(
+      context,
+      enable: enable,
+      email: email,
+    );
+    if (!mounted) return;
+    setState(() {
+      _biometricEnabled = next;
+      _biometricBusy = false;
+    });
+  }
 
   final List<String> _specialties = const [
     'Laparoscopic Cholecystectomy',
@@ -625,6 +659,44 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                     activeTrackColor: const Color(0xFFEF4444),
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     onChanged: (val) => setState(() => _emergencyAlerts = val),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.border),
+
+          // Fingerprint Login Toggle
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.fingerprint_rounded,
+                      size: 21,
+                      color: AppColors.primary,
+                    ),
+                    SizedBox(width: 12),
+                    Text(
+                      'Fingerprint Login',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(
+                  height: 30,
+                  child: Switch.adaptive(
+                    value: _biometricEnabled,
+                    activeTrackColor: AppColors.primary,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onChanged: _biometricBusy ? null : _onToggleBiometrics,
                   ),
                 ),
               ],

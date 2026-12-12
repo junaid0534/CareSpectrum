@@ -8,6 +8,7 @@ import '../screens/doctor/onboarding/doctor_verification_upload_screen.dart';
 import '../screens/hospital_admin/hospital_admin_shell.dart';
 import '../screens/login_screen.dart';
 import '../screens/patient/patient_shell.dart';
+import 'biometric_service.dart';
 import 'chat_service.dart';
 import 'portal_registry.dart';
 import 'supabase_config.dart';
@@ -97,6 +98,13 @@ class SessionManager {
     return prefs.getBool(_kActive) ?? false;
   }
 
+  Future<String?> getActiveEmail() async {
+    final supaEmail = SupabaseConfig.client?.auth.currentUser?.email;
+    if (supaEmail != null && supaEmail.isNotEmpty) return supaEmail;
+    final prefs = await _prefs;
+    return prefs.getString(_kEmail);
+  }
+
   Future<void> markAppBackgrounded() async {
     if (_awayMarked) return;
     _awayMarked = true;
@@ -130,6 +138,7 @@ class SessionManager {
 
   Future<void> clearSession({bool signOutSupabase = true}) async {
     _awayMarked = false;
+    BiometricService.instance.clearMemoryCredentials();
     try {
       await ChatService.instance.stopPresenceLoop();
     } catch (_) {}

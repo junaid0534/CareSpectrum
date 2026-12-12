@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/app_colors.dart';
 import '../core/session_manager.dart';
@@ -502,6 +503,9 @@ class _SignupScreenState extends State<SignupScreen> {
                             TextFormField(
                               controller: _passwordController,
                               obscureText: _obscurePassword,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                              ],
                               style: const TextStyle(fontSize: 13.5),
                               decoration: InputDecoration(
                                 hintText: 'Create a password',
@@ -530,6 +534,9 @@ class _SignupScreenState extends State<SignupScreen> {
                                 if (val == null || val.isEmpty) {
                                   return 'Please create a password';
                                 }
+                                if (RegExp(r'\s').hasMatch(val)) {
+                                  return 'Password cannot contain spaces';
+                                }
                                 if (val.length < 6) {
                                   return 'Password must be at least 6 characters';
                                 }
@@ -551,6 +558,9 @@ class _SignupScreenState extends State<SignupScreen> {
                             TextFormField(
                               controller: _confirmPasswordController,
                               obscureText: _obscureConfirmPassword,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                              ],
                               style: const TextStyle(fontSize: 13.5),
                               decoration: InputDecoration(
                                 hintText: 'Re-enter your password',

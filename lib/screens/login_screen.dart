@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/app_colors.dart';
+import '../core/biometric_service.dart';
 import '../core/portal_registry.dart';
 import '../core/session_manager.dart';
 import '../core/supabase_service.dart';
@@ -31,6 +33,8 @@ class _LoginScreenState extends State<LoginScreen>
   bool _obscurePassword = true;
   bool _rememberMe = true;
   bool _isLoading = false;
+  bool _biometricReady = false;
+  String? _biometricEmail;
 
   late final AnimationController _entryController;
   late final Animation<double> _fadeAnim;
@@ -58,6 +62,17 @@ class _LoginScreenState extends State<LoginScreen>
     );
     _entryController.forward();
     _loadRememberedEmail();
+    _checkBiometricAvailability();
+  }
+
+  Future<void> _checkBiometricAvailability() async {
+    final ready = await BiometricService.instance.canSignInWithBiometrics();
+    final email = ready ? await BiometricService.instance.getLinkedEmail() : null;
+    if (!mounted) return;
+    setState(() {
+      _biometricReady = ready;
+      _biometricEmail = email;
+    });
   }
 
   Future<void> _loadRememberedEmail() async {
@@ -93,10 +108,40 @@ class _LoginScreenState extends State<LoginScreen>
 
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
+    await _performSignIn(
+      _emailController.text.trim().toLowerCase(),
+      _passwordController.text,
+    );
+  }
 
-    final email = _emailController.text.trim().toLowerCase();
-    final password = _passwordController.text;
+  Future<void> _handleBiometricLogin() async {
+    if (_isLoading) return;
+    final res = await BiometricService.instance.authenticateAndGetCredentials();
+    if (!mounted) return;
+    if (!res.authenticated) {
+      if (!res.canceled && res.error != null) {
+        _showMessage(res.error!);
+      }
+      return;
+    }
+    final email = res.email!;
+    final password = res.password!;
+    _emailController.text = email;
+    await _performSignIn(email, password);
+  }
 
+  Future<void> _recordLoginCreds(String email, String password) async {
+    BiometricService.instance.cacheLoginCredentialsInMemory(
+      email: email,
+      password: password,
+    );
+    await BiometricService.instance.syncIfLinkedEmail(
+      email: email,
+      password: password,
+    );
+  }
+
+  Future<void> _performSignIn(String email, String password) async {
     setState(() => _isLoading = true);
 
     await SessionManager.instance.saveRememberedEmail(
@@ -118,6 +163,7 @@ class _LoginScreenState extends State<LoginScreen>
           fullName: 'SuperAdmin',
           isLocalFallback: !remoteOk,
         );
+        await _recordLoginCreds(email, password);
         if (!mounted) return;
         setState(() => _isLoading = false);
 
@@ -153,6 +199,7 @@ class _LoginScreenState extends State<LoginScreen>
             email: email,
             fullName: fullName.isEmpty ? 'SuperAdmin' : fullName,
           );
+          await _recordLoginCreds(email, password);
           if (!mounted) return;
           setState(() => _isLoading = false);
           Navigator.of(context).pushReplacement(
@@ -179,6 +226,7 @@ class _LoginScreenState extends State<LoginScreen>
             fullName: fullName,
             hospital: hospital,
           );
+          await _recordLoginCreds(email, password);
           if (!mounted) return;
           setState(() => _isLoading = false);
           Navigator.of(context).pushReplacement(
@@ -195,6 +243,7 @@ class _LoginScreenState extends State<LoginScreen>
             email: email,
             fullName: fullName.isEmpty ? 'Doctor' : fullName,
           );
+          await _recordLoginCreds(email, password);
           final target = await SessionManager.instance.resolveDoctorScreen(
             email: email,
             fullName: fullName.isEmpty ? 'Doctor' : fullName,
@@ -212,6 +261,7 @@ class _LoginScreenState extends State<LoginScreen>
           email: email,
           fullName: fullName,
         );
+        await _recordLoginCreds(email, password);
         if (!mounted) return;
         setState(() => _isLoading = false);
         Navigator.of(context).pushReplacement(
@@ -280,6 +330,7 @@ class _LoginScreenState extends State<LoginScreen>
         hospital: hospital,
         isLocalFallback: true,
       );
+      await _recordLoginCreds(email, password);
       if (!mounted) return;
       setState(() => _isLoading = false);
       Navigator.of(context).pushReplacement(
@@ -301,6 +352,7 @@ class _LoginScreenState extends State<LoginScreen>
         fullName: docName,
         isLocalFallback: true,
       );
+      await _recordLoginCreds(email, password);
       final target = await SessionManager.instance.resolveDoctorScreen(
         email: email,
         fullName: docName,
@@ -316,6 +368,7 @@ class _LoginScreenState extends State<LoginScreen>
         email: email,
         isLocalFallback: true,
       );
+      await _recordLoginCreds(email, password);
       if (!mounted) return;
       setState(() => _isLoading = false);
       Navigator.of(context).pushReplacement(
@@ -423,15 +476,7 @@ class _LoginScreenState extends State<LoginScreen>
                                 _buildBrandHeader(),
                                 const SizedBox(height: 24),
 
-                                if (widget.sessionExpired) ...[
-                                  _buildSessionExpiredNotice(),
-                                  const SizedBox(height: 14),
-                                ],
-
                                 _buildLoginCard(),
-                                const SizedBox(height: 20),
-
-                                _buildSecurityFooter(),
                               ],
                             ),
                           ),
@@ -452,30 +497,30 @@ class _LoginScreenState extends State<LoginScreen>
     return Column(
       children: [
         Container(
-          width: 68,
-          height: 68,
-          padding: const EdgeInsets.all(10),
+          width: 88,
+          height: 88,
+          padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppColors.border),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.10),
+                color: AppColors.primary.withValues(alpha: 0.12),
                 blurRadius: 24,
                 offset: const Offset(0, 8),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(18),
             child: Image.asset(
               'assets/images/logo.png',
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => const Icon(
                 Icons.local_hospital_rounded,
                 color: AppColors.primary,
-                size: 36,
+                size: 46,
               ),
             ),
           ),
@@ -512,37 +557,6 @@ class _LoginScreenState extends State<LoginScreen>
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildSessionExpiredNotice() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFDE68A)),
-      ),
-      child: const Row(
-        children: [
-          Icon(
-            Icons.timer_off_outlined,
-            size: 18,
-            color: Color(0xFFD97706),
-          ),
-          SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Signed out after 30 minutes away. Sign in again to continue.',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: Color(0xFF92400E),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -631,6 +645,9 @@ class _LoginScreenState extends State<LoginScreen>
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.password],
+              inputFormatters: [
+                FilteringTextInputFormatter.deny(RegExp(r'\s')),
+              ],
               onFieldSubmitted: (_) {
                 if (!_isLoading) _handleLogin();
               },
@@ -654,6 +671,9 @@ class _LoginScreenState extends State<LoginScreen>
               validator: (val) {
                 if (val == null || val.isEmpty) {
                   return 'Please enter your password';
+                }
+                if (RegExp(r'\s').hasMatch(val)) {
+                  return 'Password cannot contain spaces';
                 }
                 if (val.length < 6) {
                   return 'Password must be at least 6 characters';
@@ -759,6 +779,39 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
               ),
             ),
+            if (_biometricReady) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 46,
+                child: OutlinedButton.icon(
+                  onPressed: _isLoading ? null : _handleBiometricLogin,
+                  icon: const Icon(
+                    Icons.fingerprint_rounded,
+                    size: 21,
+                    color: AppColors.primary,
+                  ),
+                  label: Text(
+                    _biometricEmail != null && _biometricEmail!.isNotEmpty
+                        ? 'Sign in with Fingerprint'
+                        : 'Use Fingerprint',
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: const Color(0xFFF0F9FF),
+                    side: BorderSide(
+                      color: AppColors.primary.withValues(alpha: 0.35),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 18),
 
             Divider(
@@ -807,27 +860,6 @@ class _LoginScreenState extends State<LoginScreen>
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildSecurityFooter() {
-    return const Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(
-          Icons.verified_user_outlined,
-          size: 14,
-          color: AppColors.textMuted,
-        ),
-        SizedBox(width: 6),
-        Text(
-          'Protected session • Auto-locks after 30 min away',
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.textMuted,
-          ),
-        ),
-      ],
     );
   }
 }

@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/app_colors.dart';
 import '../../../core/portal_registry.dart';
 import '../../../core/supabase_service.dart';
 import '../../../models/appointment.dart';
+import '../../../widgets/shimmer_skeleton.dart';
 import '../../chat/chat_room_screen.dart';
 import '../consultation/doctor_video_consultation_screen.dart';
 import '../chart/doctor_patient_chart_screen.dart';
@@ -19,7 +21,11 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
   String _activeFilter = 'All'; // 'All', 'Upcoming', 'Teleconsult', 'Completed'
   String _searchQuery = '';
   bool _isSearchVisible = false;
+  bool _isSearchFocused = false;
+  bool _showTopFilters = true;
+  Timer? _scrollStopTimer;
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
 
   // Dynamic date strip: All + Today + next 4 days
   late final List<Map<String, dynamic>> _days = _buildDayStripItems();
@@ -52,9 +58,13 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
     {
       'id': 'BK-101',
       'name': 'Junaid Tariq',
+      'age': '24 Y',
+      'phone': '0300-4521890',
       'ageGender': '24 Y • Male',
       'token': 'Token #03',
-      'time': '02:30 PM',
+      'date': 'Today',
+      'timeOnly': '02:30 PM',
+      'time': 'Today • 02:30 PM',
       'type': 'Teleconsult',
       'case': 'Cholecystectomy Post-Op Review',
       'status': 'Upcoming',
@@ -64,9 +74,13 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
     {
       'id': 'BK-102',
       'name': 'Amina Bibi',
+      'age': '32 Y',
+      'phone': '0321-8841209',
       'ageGender': '32 Y • Female',
       'token': 'Token #04',
-      'time': '03:15 PM',
+      'date': 'Today',
+      'timeOnly': '03:15 PM',
+      'time': 'Today • 03:15 PM',
       'type': 'Teleconsult',
       'case': 'Appendectomy Incision Check',
       'status': 'Upcoming',
@@ -76,9 +90,13 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
     {
       'id': 'BK-103',
       'name': 'Usman Farooq',
+      'age': '45 Y',
+      'phone': '0333-9102345',
       'ageGender': '45 Y • Male',
       'token': 'Token #05',
-      'time': '03:45 PM',
+      'date': 'Today',
+      'timeOnly': '03:45 PM',
+      'time': 'Today • 03:45 PM',
       'type': 'In-Clinic',
       'case': 'Hernia Surgical Follow-up',
       'status': 'Upcoming',
@@ -88,9 +106,13 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
     {
       'id': 'BK-104',
       'name': 'Zainab Fatima',
+      'age': '28 Y',
+      'phone': '0345-6671234',
       'ageGender': '28 Y • Female',
       'token': 'Token #06',
-      'time': '04:15 PM',
+      'date': 'Today',
+      'timeOnly': '04:15 PM',
+      'time': 'Today • 04:15 PM',
       'type': 'In-Clinic',
       'case': 'Thyroidectomy Stitch Removal',
       'status': 'Upcoming',
@@ -100,9 +122,13 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
     {
       'id': 'BK-105',
       'name': 'Bilal Ahmed',
+      'age': '38 Y',
+      'phone': '0312-7745120',
       'ageGender': '38 Y • Male',
       'token': 'Token #01',
-      'time': '11:00 AM',
+      'date': 'Today',
+      'timeOnly': '11:00 AM',
+      'time': 'Today • 11:00 AM',
       'type': 'In-Clinic',
       'case': 'Laparoscopy Pre-Op Consultation',
       'status': 'Completed',
@@ -112,9 +138,13 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
     {
       'id': 'BK-106',
       'name': 'Sadia Noor',
+      'age': '29 Y',
+      'phone': '0301-9981245',
       'ageGender': '29 Y • Female',
       'token': 'Token #02',
-      'time': '11:30 AM',
+      'date': 'Today',
+      'timeOnly': '11:30 AM',
+      'time': 'Today • 11:30 AM',
       'type': 'Teleconsult',
       'case': 'Wound AI Scan Consultation',
       'status': 'Completed',
@@ -124,7 +154,19 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _searchFocusNode.addListener(() {
+      if (mounted) {
+        setState(() => _isSearchFocused = _searchFocusNode.hasFocus);
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    _scrollStopTimer?.cancel();
+    _searchFocusNode.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -151,6 +193,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
         'id': appt.id,
         'patientId': appt.patientId,
         'name': pName,
+        'age': ageStr,
         'ageGender': '$ageStr • $phoneStr',
         'phone': (appt.patientPhone != null && appt.patientPhone!.isNotEmpty)
             ? appt.patientPhone!
@@ -171,6 +214,8 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
         'token': (appt.tokenNumber != null && appt.tokenNumber!.isNotEmpty)
             ? 'Token ${appt.tokenNumber}'
             : 'Token #01',
+        'date': appt.date,
+        'timeOnly': appt.time,
         'time': '${appt.date} • ${appt.time}',
         'type': appt.type == 'Teleconsult' ? 'Teleconsult' : 'In-Clinic',
         'case': (appt.reasonForVisit != null && appt.reasonForVisit!.isNotEmpty)
@@ -205,10 +250,14 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
       // 2. Search Query
       if (_searchQuery.isNotEmpty) {
         final q = _searchQuery.toLowerCase();
-        final name = (b['name'] as String).toLowerCase();
-        final token = (b['token'] as String).toLowerCase();
-        final caseTitle = (b['case'] as String).toLowerCase();
-        if (!name.contains(q) && !token.contains(q) && !caseTitle.contains(q)) {
+        final name = (b['name'] ?? '').toString().toLowerCase();
+        final phone = (b['phone'] ?? '').toString().toLowerCase();
+        final token = (b['token'] ?? '').toString().toLowerCase();
+        final caseTitle = (b['case'] ?? '').toString().toLowerCase();
+        if (!name.contains(q) &&
+            !phone.contains(q) &&
+            !token.contains(q) &&
+            !caseTitle.contains(q)) {
           return false;
         }
       }
@@ -456,24 +505,38 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
             if (_isSearchVisible) _buildSearchBar(),
 
             // ==========================================
-            // 3. HORIZONTAL DAY CALENDAR STRIP
+            // 3 & 4. COLLAPSIBLE DATE STRIP + FILTER CAPSULES
             // ==========================================
-            _buildDayStrip(),
-
-            const SizedBox(height: 6),
+            ClipRect(
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                heightFactor: _showTopFilters ? 1.0 : 0.0,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 180),
+                  opacity: _showTopFilters ? 1.0 : 0.0,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildDayStrip(),
+                      const SizedBox(height: 6),
+                      _buildFilterRow(),
+                      const SizedBox(height: 8),
+                    ],
+                  ),
+                ),
+              ),
+            ),
 
             // ==========================================
-            // 4. FILTER CAPSULE ROW
-            // ==========================================
-            _buildFilterRow(),
-
-            const SizedBox(height: 8),
-
-            // ==========================================
-            // 5. BOOKINGS LIST
+            // 5. BOOKINGS LIST (Hides top filters while scrolling)
             // ==========================================
             Expanded(
-              child: _buildBookingsList(),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _handleListScrollNotification,
+                child: _buildBookingsList(),
+              ),
             ),
           ],
         ),
@@ -553,52 +616,141 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
   }
 
   // =========================================================================
-  // 2. SEARCH BAR
+  // 2. SEARCH BAR (Clean Rounded Pill)
   // =========================================================================
   Widget _buildSearchBar() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
       color: AppColors.surface,
-      child: Container(
-        height: 38,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        height: 44,
         decoration: BoxDecoration(
           color: AppColors.background,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: TextField(
-          controller: _searchController,
-          onChanged: (val) {
-            setState(() {
-              _searchQuery = val.trim();
-            });
-          },
-          decoration: const InputDecoration(
-            hintText: 'Search patient, token, or diagnosis...',
-            hintStyle: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
-            prefixIcon: Icon(Icons.search, size: 16, color: AppColors.textMuted),
-            border: InputBorder.none,
-            contentPadding: EdgeInsets.symmetric(vertical: 9),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: _isSearchFocused
+                ? AppColors.primary.withValues(alpha: 0.7)
+                : AppColors.border,
+            width: _isSearchFocused ? 1.4 : 1,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: (_isSearchFocused ? AppColors.primary : Colors.black)
+                  .withValues(alpha: _isSearchFocused ? 0.08 : 0.025),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            const SizedBox(width: 14),
+            Icon(
+              Icons.search_rounded,
+              size: 19,
+              color: _isSearchFocused ? AppColors.primary : AppColors.textMuted,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                autofocus: true,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textPrimary,
+                ),
+                onChanged: (val) {
+                  setState(() {
+                    _searchQuery = val.trim();
+                  });
+                },
+                decoration: const InputDecoration(
+                  hintText: 'Search patient, phone, or reason...',
+                  hintStyle: TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textMuted,
+                  ),
+                  filled: false,
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(vertical: 10),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                ),
+              ),
+            ),
+            if (_searchQuery.isNotEmpty)
+              IconButton(
+                onPressed: () {
+                  _searchController.clear();
+                  setState(() => _searchQuery = '');
+                },
+                icon: const Icon(
+                  Icons.close_rounded,
+                  size: 17,
+                  color: AppColors.textMuted,
+                ),
+                tooltip: 'Clear',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              )
+            else
+              const SizedBox(width: 12),
+          ],
         ),
       ),
     );
   }
 
+  bool _handleListScrollNotification(ScrollNotification notification) {
+    if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
+      return false;
+    }
+
+    if (notification is ScrollStartNotification) {
+      if (notification.dragDetails != null) {
+        _scrollStopTimer?.cancel();
+        if (_showTopFilters) {
+          setState(() => _showTopFilters = false);
+        }
+      }
+    } else if (notification is ScrollUpdateNotification) {
+      if (notification.dragDetails != null ||
+          (notification.scrollDelta?.abs() ?? 0) > 2.5) {
+        _scrollStopTimer?.cancel();
+        if (_showTopFilters) {
+          setState(() => _showTopFilters = false);
+        }
+      }
+    } else if (notification is ScrollEndNotification) {
+      _scrollStopTimer?.cancel();
+      _scrollStopTimer = Timer(const Duration(milliseconds: 240), () {
+        if (mounted && !_showTopFilters) {
+          setState(() => _showTopFilters = true);
+        }
+      });
+    }
+    return false;
+  }
+
   // =========================================================================
-  // 3. HORIZONTAL DAY STRIP
+  // 3. HORIZONTAL DAY STRIP (Compact Pills)
   // =========================================================================
   Widget _buildDayStrip() {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       color: AppColors.surface,
       child: SizedBox(
-        height: 56,
+        height: 44,
         child: ListView.separated(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           scrollDirection: Axis.horizontal,
           itemCount: _days.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          separatorBuilder: (_, __) => const SizedBox(width: 7),
           itemBuilder: (context, index) {
             final day = _days[index];
             final isSelected = _selectedDayIndex == index;
@@ -609,14 +761,14 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                   _selectedDayIndex = index;
                 });
               },
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                width: 62,
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                width: 50,
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 decoration: BoxDecoration(
                   color: isSelected ? AppColors.primary : AppColors.background,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: isSelected ? AppColors.primary : AppColors.border,
                   ),
@@ -627,7 +779,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                     Text(
                       (day['day'] ?? '').toString(),
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 9.5,
                         fontWeight: FontWeight.w500,
                         color: isSelected ? Colors.white70 : AppColors.textMuted,
                       ),
@@ -636,8 +788,8 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                     Text(
                       (day['date'] ?? '').toString(),
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
                         color: isSelected ? Colors.white : AppColors.textPrimary,
                       ),
                     ),
@@ -719,7 +871,7 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return _buildBookingsShimmer();
         }
         final mapped = _toBookingMaps(snapshot.data ?? const <Appointment>[]);
         return _buildBookingsListView(_filterBookings(mapped));
@@ -748,88 +900,122 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
     final bool isDesktop = MediaQuery.of(context).size.width >= 700;
 
     return ListView.separated(
-      padding: EdgeInsets.fromLTRB(isDesktop ? 20 : 16, 8, isDesktop ? 20 : 16, 24),
+      padding: EdgeInsets.fromLTRB(isDesktop ? 20 : 16, 10, isDesktop ? 20 : 16, 24),
       itemCount: list.length,
-      separatorBuilder: (_, __) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: _buildDottedLine(color: const Color(0xFFCBD5E1), dotWidth: 5, spacing: 3.5),
-      ),
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final b = list[index];
         final String status = (b['status'] ?? 'Upcoming').toString();
         final bool isUpcoming = status == 'Upcoming';
         final bool isCancelled = status == 'Cancelled';
         final bool isTeleconsult = b['isTeleconsult'] == true;
+        final String phoneText = (b['phone'] ?? 'Not provided').toString();
+        final String dateText = (b['date'] ?? 'Today').toString();
+        final String timeOnly = (b['timeOnly'] ?? b['time'] ?? '').toString();
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.025),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Token & Status Row
+              // Top Row: Mode & Status Pills (Larger, No Token Number)
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          borderRadius: BorderRadius.circular(6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 5.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isTeleconsult
+                          ? const Color(0xFFEFF6FF)
+                          : AppColors.background,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: isTeleconsult
+                            ? const Color(0xFFBFDBFE)
+                            : AppColors.border,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isTeleconsult
+                              ? Icons.videocam_rounded
+                              : Icons.local_hospital_rounded,
+                          size: 14,
+                          color: isTeleconsult
+                              ? AppColors.primary
+                              : AppColors.textSecondary,
                         ),
-                        child: Text(
-                          b['token'],
-                          style: const TextStyle(
-                            fontSize: 10,
+                        const SizedBox(width: 5),
+                        Text(
+                          (b['type'] ?? 'In-Clinic').toString(),
+                          style: TextStyle(
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
+                            color: isTeleconsult
+                                ? AppColors.primaryDark
+                                : AppColors.textSecondary,
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 5.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isCancelled
+                          ? const Color(0xFFFEF2F2)
+                          : (isUpcoming
+                              ? const Color(0xFFECFDF5)
+                              : const Color(0xFFF1F5F9)),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: isCancelled
+                            ? const Color(0xFFFECACA)
+                            : (isUpcoming
+                                ? const Color(0xFFA7F3D0)
+                                : const Color(0xFFE2E8F0)),
                       ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                        decoration: BoxDecoration(
-                          color: isTeleconsult ? const Color(0xFFECFDF5) : AppColors.surface,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6.5,
+                          height: 6.5,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isCancelled
+                                ? const Color(0xFFDC2626)
+                                : (isUpcoming
+                                    ? const Color(0xFF10B981)
+                                    : const Color(0xFF64748B)),
+                          ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              isTeleconsult ? Icons.videocam_rounded : Icons.local_hospital_rounded,
-                              size: 11,
-                              color: isTeleconsult ? const Color(0xFF047857) : AppColors.textSecondary,
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              b['type'],
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w500,
-                                color: isTeleconsult ? const Color(0xFF047857) : AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                        decoration: BoxDecoration(
-                          color: isCancelled
-                              ? const Color(0xFFFEF2F2)
-                              : (isUpcoming
-                                  ? const Color(0xFFECFDF5)
-                                  : const Color(0xFFF1F5F9)),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
+                        const SizedBox(width: 5),
+                        Text(
                           status,
                           style: TextStyle(
-                            fontSize: 9.5,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                             color: isCancelled
                                 ? const Color(0xFFDC2626)
@@ -838,67 +1024,83 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                                     : const Color(0xFF475569)),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  Flexible(
-                    child: Text(
-                      b['time'],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
 
-              // Patient Avatar & Info Row
+              // Patient Avatar & Info (No Age: Name -> Phone -> Max 2-line Reason)
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 38,
-                    height: 38,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
                       color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Center(
                       child: Text(
-                        b['initials'],
+                        (b['initials'] ?? 'P').toString(),
                         style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
                           color: AppColors.primaryDark,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 11),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          b['name'],
+                          (b['name'] ?? 'Patient').toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary,
                           ),
                         ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.phone_outlined,
+                              size: 12.5,
+                              color: AppColors.textMuted,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                phoneText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
                         Text(
-                          '${b['ageGender']} • ${b['case']}',
+                          (b['case'] ?? 'Clinical Consultation').toString(),
                           style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 12,
+                            height: 1.35,
+                            fontWeight: FontWeight.w400,
                             color: AppColors.textSecondary,
                           ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
@@ -906,8 +1108,69 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 11),
 
-              const SizedBox(height: 10),
+              // Dedicated Date & Time Line
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.calendar_today_rounded,
+                      size: 13,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      dateText,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        '•',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.access_time_rounded,
+                      size: 13.5,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        timeOnly,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 12),
 
               // Actions Row (Responsive: Right-aligned on laptop, Full-touch on mobile)
               Builder(
@@ -1218,43 +1481,61 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
   }
 
   // =========================================================================
-  // PATIENT BRIEF SHEET
+  // PATIENT BRIEF SHEET (Clean Modal Detail Card)
   // =========================================================================
   void _showPatientBriefSheet(Map<String, dynamic> b) {
     final String status = (b['status'] ?? 'Upcoming').toString();
     final bool isUpcoming = status == 'Upcoming';
     final bool isCancelled = status == 'Cancelled';
+    final bool isTeleconsult = b['isTeleconsult'] == true;
+    final String initials = (b['initials'] ?? 'P').toString();
+    final String name = (b['name'] ?? 'Patient').toString();
+    final String age = (b['age'] ?? 'Adult').toString();
     final String phone = (b['phone'] ?? 'Not provided').toString();
     final String cnic = (b['cnic'] ?? 'Not provided').toString();
     final String fee = (b['fee'] ?? 'PKR 2,500').toString();
     final String payMethod = (b['paymentMethod'] ?? 'Cash on Visit').toString();
     final String payStatus = (b['paymentStatus'] ?? 'Pending').toString();
+    final String dateText = (b['date'] ?? 'Today').toString();
+    final String timeOnly = (b['timeOnly'] ?? b['time'] ?? '').toString();
+    final String typeText = (b['type'] ?? 'In-Clinic').toString();
+    final String tokenText = (b['token'] ?? 'Token #01').toString();
     final String reason =
         (b['case'] ?? 'Routine Clinical Consultation').toString();
     final String? cancelReason = b['cancelReason'] as String?;
+
+    final Color statusBg = isCancelled
+        ? const Color(0xFFFEF2F2)
+        : (isUpcoming ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9));
+    final Color statusFg = isCancelled
+        ? const Color(0xFFDC2626)
+        : (isUpcoming ? const Color(0xFF047857) : const Color(0xFF475569));
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        return Center(
+        final maxH = MediaQuery.of(ctx).size.height * 0.85;
+        return Align(
+          alignment: Alignment.bottomCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 620),
+            constraints: BoxConstraints(maxWidth: 560, maxHeight: maxH),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
               decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+                color: AppColors.surface,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
               ),
               child: SafeArea(
+                top: false,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Center(
+                    // Drag Handle
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10, bottom: 6),
                       child: Container(
-                        width: 36,
+                        width: 40,
                         height: 4,
                         decoration: BoxDecoration(
                           color: AppColors.border,
@@ -1262,224 +1543,409 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                (b['name'] ?? 'Patient').toString(),
+
+                    Flexible(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Header: Avatar + Name + Token & Status
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Color(0xFFE0F2FE),
+                                        Color(0xFFBAE6FD),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      initials,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.primaryDark,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        name,
+                                        style: const TextStyle(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.textPrimary,
+                                          letterSpacing: -0.2,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 9,
+                                              vertical: 3.5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFEFF6FF),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                            ),
+                                            child: Text(
+                                              tokenText,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.primary,
+                                              ),
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 9,
+                                              vertical: 3.5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: statusBg,
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                            ),
+                                            child: Text(
+                                              status,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: statusFg,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 20,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 32,
+                                    minHeight: 32,
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 14),
+
+                            // Schedule & Mode Strip
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0F9FF),
+                                borderRadius: BorderRadius.circular(14),
+                                border:
+                                    Border.all(color: const Color(0xFFBAE6FD)),
+                              ),
+                              child: Wrap(
+                                spacing: 14,
+                                runSpacing: 6,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.calendar_today_rounded,
+                                        size: 13.5,
+                                        color: AppColors.primary,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        dateText,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.access_time_rounded,
+                                        size: 14,
+                                        color: AppColors.primary,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        timeOnly,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        isTeleconsult
+                                            ? Icons.videocam_rounded
+                                            : Icons.local_hospital_rounded,
+                                        size: 14,
+                                        color: AppColors.primaryDark,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        typeText,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.primaryDark,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 14),
+
+                            // Patient Metadata Card
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: AppColors.background,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Column(
+                                children: [
+                                  _buildDetailMetaRow(
+                                    Icons.cake_outlined,
+                                    'Age',
+                                    age,
+                                  ),
+                                  const Divider(
+                                    height: 16,
+                                    color: AppColors.border,
+                                  ),
+                                  _buildDetailMetaRow(
+                                    Icons.phone_outlined,
+                                    'Contact',
+                                    phone,
+                                  ),
+                                  const Divider(
+                                    height: 16,
+                                    color: AppColors.border,
+                                  ),
+                                  _buildDetailMetaRow(
+                                    Icons.badge_outlined,
+                                    'CNIC',
+                                    cnic,
+                                  ),
+                                  const Divider(
+                                    height: 16,
+                                    color: AppColors.border,
+                                  ),
+                                  _buildDetailMetaRow(
+                                    Icons.payments_outlined,
+                                    'Payment',
+                                    '$fee • $payMethod ($payStatus)',
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 14),
+                            const Text(
+                              'VISIT REASON & CLINICAL NOTE',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.5,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(13),
+                              decoration: BoxDecoration(
+                                color: AppColors.background,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Text(
+                                reason,
                                 style: const TextStyle(
-                                  fontSize: 16.5,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12.5,
+                                  height: 1.45,
                                   color: AppColors.textPrimary,
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${b['time']} • ${b['type']}',
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: AppColors.textSecondary,
+                            ),
+
+                            if (isCancelled &&
+                                cancelReason != null &&
+                                cancelReason.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEF2F2),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: const Color(0xFFFECACA),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.info_rounded,
+                                      size: 16,
+                                      color: Color(0xFFDC2626),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        cancelReason,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: Color(0xFFB91C1C),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            (b['token'] ?? 'Token #01').toString(),
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const Divider(height: 1, color: AppColors.border),
-                    const SizedBox(height: 12),
-
-                    // Real Patient Info Rows
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Column(
-                        children: [
-                          _buildDetailMetaRow(
-                            Icons.phone_outlined,
-                            'Contact',
-                            phone,
-                          ),
-                          const SizedBox(height: 8),
-                          _buildDetailMetaRow(
-                            Icons.badge_outlined,
-                            'CNIC',
-                            cnic,
-                          ),
-                          const SizedBox(height: 8),
-                          _buildDetailMetaRow(
-                            Icons.payments_outlined,
-                            'Payment',
-                            '$fee • $payMethod ($payStatus)',
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Visit Reason & Clinical Note',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(11),
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Text(
-                        reason,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-
-                    if (isCancelled &&
-                        cancelReason != null &&
-                        cancelReason.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEF2F2),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFFECACA)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.info_rounded,
-                              size: 14,
-                              color: Color(0xFFDC2626),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                cancelReason,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: Color(0xFFB91C1C),
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),
-                    ],
+                    ),
 
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        if (isUpcoming) ...[
+                    // Bottom Action Bar
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        border: Border(
+                          top: BorderSide(
+                            color: AppColors.border.withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          if (isUpcoming) ...[
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  Navigator.pop(ctx);
+                                  _showCancelBookingDialog(b);
+                                },
+                                icon:
+                                    const Icon(Icons.close_rounded, size: 16),
+                                label: const Text('Cancel'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFFDC2626),
+                                  side: const BorderSide(
+                                    color: Color(0xFFFCA5A5),
+                                  ),
+                                  minimumSize: const Size(0, 44),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
                           Expanded(
-                            child: OutlinedButton.icon(
+                            flex: 2,
+                            child: ElevatedButton.icon(
                               onPressed: () {
                                 Navigator.pop(ctx);
-                                _showCancelBookingDialog(b);
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => DoctorPatientChartScreen(
+                                      appointmentId: b['id']?.toString(),
+                                      patientId: b['patientId']?.toString(),
+                                      patientName: name,
+                                      patientAgeGender:
+                                          (b['ageGender'] ?? 'Adult')
+                                              .toString(),
+                                      mrn: b['token'] != null
+                                          ? '#CS-${b['token'].toString().replaceAll(RegExp(r'[^0-9]'), '').padLeft(2, '0')}'
+                                          : '#CS-89241',
+                                      diagnosis: reason,
+                                    ),
+                                  ),
+                                );
                               },
-                              icon: const Icon(Icons.close_rounded, size: 15),
-                              label: const Text('Cancel'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFFDC2626),
-                                side: const BorderSide(color: Color(0xFFFCA5A5)),
-                                minimumSize: const Size(0, 42),
+                              icon: const Icon(
+                                Icons.folder_shared_outlined,
+                                size: 17,
+                              ),
+                              label: const Text('Open Clinical Chart'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(0, 44),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
+                                elevation: 0,
                                 textStyle: const TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 10),
                         ],
-                        Expanded(
-                          flex: 2,
-                          child: ElevatedButton.icon(
-                            onPressed: () {
-                              Navigator.pop(ctx);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => DoctorPatientChartScreen(
-                                    appointmentId: b['id']?.toString(),
-                                    patientId: b['patientId']?.toString(),
-                                    patientName:
-                                        (b['name'] ?? 'Patient').toString(),
-                                    patientAgeGender:
-                                        (b['ageGender'] ?? 'Adult').toString(),
-                                    mrn: b['token'] != null
-                                        ? '#CS-${b['token'].toString().replaceAll(RegExp(r'[^0-9]'), '').padLeft(2, '0')}'
-                                        : '#CS-89241',
-                                    diagnosis: reason,
-                                  ),
-                                ),
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.folder_shared_outlined,
-                              size: 16,
-                            ),
-                            label: const Text('Open Clinical Chart'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size(0, 42),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              elevation: 0,
-                              textStyle: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
@@ -1523,36 +1989,53 @@ class _DoctorBookingsScreenState extends State<DoctorBookingsScreen> {
     );
   }
 
-  // =========================================================================
-  // DOTTED LINE WIDGET
-  // =========================================================================
-  Widget _buildDottedLine({
-    Color color = const Color(0xFFCBD5E1),
-    double height = 1.0,
-    double dotWidth = 4.0,
-    double spacing = 3.0,
-  }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final boxWidth = constraints.constrainWidth();
-        if (boxWidth <= 0) return const SizedBox.shrink();
-        final count = (boxWidth / (dotWidth + spacing)).floor();
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(count, (_) {
-            return SizedBox(
-              width: dotWidth,
-              height: height,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(height / 2),
+  Widget _buildBookingsShimmer() {
+    final isDesktop = MediaQuery.of(context).size.width >= 700;
+    return ListView.separated(
+      padding: EdgeInsets.fromLTRB(isDesktop ? 20 : 16, 10, isDesktop ? 20 : 16, 24),
+      itemCount: 3,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (_, __) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ShimmerBox(width: 96, height: 26, borderRadius: 20),
+                ShimmerBox(width: 82, height: 26, borderRadius: 20),
+              ],
+            ),
+            SizedBox(height: 12),
+            Row(
+              children: [
+                ShimmerBox(width: 44, height: 44, borderRadius: 12),
+                SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ShimmerBox(width: 135, height: 14, borderRadius: 6),
+                      SizedBox(height: 6),
+                      ShimmerBox(width: 110, height: 11, borderRadius: 5),
+                      SizedBox(height: 6),
+                      ShimmerBox(width: 190, height: 11, borderRadius: 5),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          }),
-        );
-      },
+              ],
+            ),
+            SizedBox(height: 12),
+            ShimmerBox(width: double.infinity, height: 32, borderRadius: 10),
+          ],
+        ),
+      ),
     );
   }
 }
